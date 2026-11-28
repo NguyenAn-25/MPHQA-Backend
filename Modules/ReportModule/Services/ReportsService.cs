@@ -1,6 +1,8 @@
 using DotNetSkeleton.Modules.AuthModule.Entities;
 using DotNetSkeleton.Modules.AuthModule.Enums;
+using DotNetSkeleton.Modules.AuthModule.Exceptions;
 using DotNetSkeleton.Modules.JobModule.Entities;
+using DotNetSkeleton.Modules.JobModule.Exceptions;
 using DotNetSkeleton.Modules.NotificationModule.Entities;
 using DotNetSkeleton.Modules.NotificationModule.Enums;
 using DotNetSkeleton.Modules.ProfileModule.Entities;
@@ -18,12 +20,82 @@ namespace DotNetSkeleton.Modules.ReportModule.Services;
 
 public sealed class ReportsService(AppDbContext context) : IReportsService
 {
-    public async Task<PagedReportsResponseDto> ListAsync(
+    public async Task<CreateReportResponseDto> CreateAsync(
+        int senderId,
+        CreateReportRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var senderExists = await context.Users.AnyAsync(user => user.Id == senderId, cancellationToken);
+        if (!senderExists)
+            throw new AuthUserNotFoundException();
+
+        var objectType = request.ObjectType!.Value;
+        var objectExists = objectType switch
+        {
+            ReportObjectType.Job => await context.Jobs
+                .AnyAsync(job => job.Id == request.ObjectId, cancellationToken),
+            ReportObjectType.User => await context.Users
+                .AnyAsync(user => user.Id == request.ObjectId, cancellationToken),
+            _ => false
+        };
+
+        if (!objectExists)
+        {
+            if (objectType == ReportObjectType.Job)
+                throw new JobNotFoundException();
+
+            throw new AuthUserNotFoundException();
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var report = new ReportEntity
+        {
+            ObjectType = objectType,
+            ObjectId = request.ObjectId,
+            Title = request.Title.Trim(),
+            Reason = request.Reason.Trim(),
+            Image = request.Image.NormalizeOptionalText(),
+            Status = ReportStatus.Pending,
+            SenderId = senderId,
+            CreatedAt = now
+        };
+
+        context.Reports.Add(report);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return new CreateReportResponseDto(
+            report.Id,
+            objectType == ReportObjectType.Job ? "JOB" : "USER",
+            report.ObjectId,
+            report.Title,
+            report.Reason,
+            report.Image,
+            "PENDING",
+            report.SenderId,
+            report.CreatedAt,
+            report.ProcessedAt);
+    }
+
+    public Task<PagedReportsResponseDto> ListAsync(
         ListReportsRequestDto request,
+        CancellationToken cancellationToken) =>
+        ListCoreAsync(request, null, cancellationToken);
+
+    public Task<PagedReportsResponseDto> ListMineAsync(
+        int senderId,
+        ListReportsRequestDto request,
+        CancellationToken cancellationToken) =>
+        ListCoreAsync(request, senderId, cancellationToken);
+
+    private async Task<PagedReportsResponseDto> ListCoreAsync(
+        ListReportsRequestDto request,
+        int? senderId,
         CancellationToken cancellationToken)
     {
         var pagination = request.GetPaginationOptions();
         var query = context.Reports.AsNoTracking();
+        if (senderId.HasValue)
+            query = query.Where(report => report.SenderId == senderId.Value);
         if (request.ObjectType is { } objectType)
             query = query.Where(report => report.ObjectType == objectType);
         if (request.Status is { } status)
@@ -52,6 +124,7 @@ public sealed class ReportsService(AppDbContext context) : IReportsService
                 report.ObjectId,
                 report.Title,
                 report.Reason,
+                report.Image,
                 report.Status,
                 report.CreatedAt,
                 report.ProcessedAt,
@@ -80,6 +153,7 @@ public sealed class ReportsService(AppDbContext context) : IReportsService
                     row.ObjectId,
                     row.Title,
                     row.Reason,
+                    row.Image,
                     row.Status,
                     row.CreatedAt,
                     row.ProcessedAt,

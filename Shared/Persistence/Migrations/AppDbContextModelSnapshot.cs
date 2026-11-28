@@ -710,6 +710,100 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                     b.ToTable("saved_jobs");
                 });
 
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.ConversationEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("UserAId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_a_id");
+
+                    b.Property<int>("UserBId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_b_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAId");
+
+                    b.HasIndex("UserBId");
+
+                    b.ToTable("conversations", t =>
+                        {
+                            t.HasCheckConstraint("CK_conversations_distinct_users", "user_a_id <> user_b_id");
+                        });
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Content")
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("integer")
+                        .HasColumnName("conversation_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int?>("ReplyToMessageId")
+                        .HasColumnType("integer")
+                        .HasColumnName("reply_to_message_id");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("integer")
+                        .HasColumnName("sender_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReplyToMessageId");
+
+                    b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "Id");
+
+                    b.ToTable("messages");
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.MessageImageEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Image")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("image");
+
+                    b.Property<int>("MessageId")
+                        .HasColumnType("integer")
+                        .HasColumnName("message_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MessageId");
+
+                    b.ToTable("message_images");
+                });
+
             modelBuilder.Entity("DotNetSkeleton.Modules.NotificationModule.Entities.NotificationDetailEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -1292,6 +1386,62 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.ConversationEntity", b =>
+                {
+                    b.HasOne("DotNetSkeleton.Modules.AuthModule.Entities.UserEntity", "UserA")
+                        .WithMany()
+                        .HasForeignKey("UserAId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DotNetSkeleton.Modules.AuthModule.Entities.UserEntity", "UserB")
+                        .WithMany()
+                        .HasForeignKey("UserBId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserA");
+
+                    b.Navigation("UserB");
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", b =>
+                {
+                    b.HasOne("DotNetSkeleton.Modules.MessagingModule.Entities.ConversationEntity", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", "ReplyToMessage")
+                        .WithMany("Replies")
+                        .HasForeignKey("ReplyToMessageId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("DotNetSkeleton.Modules.AuthModule.Entities.UserEntity", "Sender")
+                        .WithMany()
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("ReplyToMessage");
+
+                    b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.MessageImageEntity", b =>
+                {
+                    b.HasOne("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", "Message")
+                        .WithMany("Images")
+                        .HasForeignKey("MessageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Message");
+                });
+
             modelBuilder.Entity("DotNetSkeleton.Modules.NotificationModule.Entities.NotificationDetailEntity", b =>
                 {
                     b.HasOne("DotNetSkeleton.Modules.NotificationModule.Entities.NotificationEntity", "Notification")
@@ -1443,6 +1593,18 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
             modelBuilder.Entity("DotNetSkeleton.Modules.JobModule.Entities.PostPackageEntity", b =>
                 {
                     b.Navigation("Jobs");
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.ConversationEntity", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
+            modelBuilder.Entity("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", b =>
+                {
+                    b.Navigation("Images");
+
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("DotNetSkeleton.Modules.NotificationModule.Entities.NotificationEntity", b =>

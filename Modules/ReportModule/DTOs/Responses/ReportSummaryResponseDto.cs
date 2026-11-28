@@ -8,6 +8,7 @@ public sealed record ReportSummaryResponseDto(
     int ObjectId,
     string Title,
     string Reason,
+    string? Image,
     ReportStatus Status,
     DateTimeOffset CreatedAt,
     DateTimeOffset? ProcessedAt,

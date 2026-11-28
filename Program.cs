@@ -9,6 +9,7 @@ using DotNetSkeleton.Modules.SkillModule.Extensions;
 using DotNetSkeleton.Modules.ProfileModule.Extensions;
 using DotNetSkeleton.Modules.NotificationModule.Extensions;
 using DotNetSkeleton.Modules.ReportModule.Extensions;
+using DotNetSkeleton.Modules.MessagingModule.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +21,7 @@ builder.Services.AddSkillModule();
 builder.Services.AddProfileModule();
 builder.Services.AddNotificationModule();
 builder.Services.AddReportModule();
+builder.Services.AddMessagingModule();
 builder.Services
     .AddSharedApi()
     .AddSwaggerDocs()

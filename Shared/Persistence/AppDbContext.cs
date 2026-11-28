@@ -10,6 +10,7 @@ using DotNetSkeleton.Modules.NotificationModule.Entities;
 using DotNetSkeleton.Modules.NotificationModule.Converters;
 using DotNetSkeleton.Modules.ReportModule.Entities;
 using DotNetSkeleton.Modules.ReportModule.Converters;
+using DotNetSkeleton.Modules.MessagingModule.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace DotNetSkeleton.Shared.Persistence;
@@ -42,6 +43,9 @@ public class AppDbContext : DbContext
     public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
     public DbSet<NotificationDetailEntity> NotificationDetails => Set<NotificationDetailEntity>();
     public DbSet<ReportEntity> Reports => Set<ReportEntity>();
+    public DbSet<ConversationEntity> Conversations => Set<ConversationEntity>();
+    public DbSet<MessageEntity> Messages => Set<MessageEntity>();
+    public DbSet<MessageImageEntity> MessageImages => Set<MessageImageEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -283,6 +287,62 @@ public class AppDbContext : DbContext
             .WithMany()
             .HasForeignKey(detail => detail.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ConversationEntity>()
+            .ToTable(table => table.HasCheckConstraint(
+                "CK_conversations_distinct_users",
+                "user_a_id <> user_b_id"));
+
+        modelBuilder.Entity<ConversationEntity>()
+            .HasOne(conversation => conversation.UserA)
+            .WithMany()
+            .HasForeignKey(conversation => conversation.UserAId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ConversationEntity>()
+            .HasOne(conversation => conversation.UserB)
+            .WithMany()
+            .HasForeignKey(conversation => conversation.UserBId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ConversationEntity>()
+            .HasIndex(conversation => conversation.UserAId);
+
+        modelBuilder.Entity<ConversationEntity>()
+            .HasIndex(conversation => conversation.UserBId);
+
+        modelBuilder.Entity<MessageEntity>()
+            .HasOne(message => message.Conversation)
+            .WithMany(conversation => conversation.Messages)
+            .HasForeignKey(message => message.ConversationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<MessageEntity>()
+            .HasOne(message => message.Sender)
+            .WithMany()
+            .HasForeignKey(message => message.SenderId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<MessageEntity>()
+            .HasOne(message => message.ReplyToMessage)
+            .WithMany(message => message.Replies)
+            .HasForeignKey(message => message.ReplyToMessageId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<MessageEntity>()
+            .HasIndex(message => new { message.ConversationId, message.Id });
+
+        modelBuilder.Entity<MessageEntity>()
+            .HasIndex(message => message.SenderId);
+
+        modelBuilder.Entity<MessageImageEntity>()
+            .HasOne(image => image.Message)
+            .WithMany(message => message.Images)
+            .HasForeignKey(image => image.MessageId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<MessageImageEntity>()
+            .HasIndex(image => image.MessageId);
 
     }
 }
