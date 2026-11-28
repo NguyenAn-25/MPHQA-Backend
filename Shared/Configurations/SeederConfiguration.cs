@@ -5,6 +5,8 @@ using DotNetSkeleton.Modules.SkillModule.Seeders;
 using DotNetSkeleton.Modules.ProfileModule.Seeders;
 using DotNetSkeleton.Modules.NotificationModule.Seeders;
 using DotNetSkeleton.Modules.ReportModule.Seeders;
+using DotNetSkeleton.Modules.JobModule.Seeders;
+using DotNetSkeleton.Modules.MessagingModule.Seeders;
 
 public static class SeederExtensions
 {
@@ -27,6 +29,7 @@ public static class SeederExtensions
         services.AddScoped<ISeeder, JobImageSeeder>();
         services.AddScoped<ISeeder, SavedJobSeeder>();
         services.AddScoped<ISeeder, ReportDevelopmentSampleDataSeeder>();
+        services.AddScoped<ISeeder, MessagingDevelopmentSampleDataSeeder>();
         services.AddScoped<DatabaseSeeder>();
 
         return services;

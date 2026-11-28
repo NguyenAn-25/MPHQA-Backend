@@ -768,6 +768,10 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
 
                     b.HasIndex("UserBId");
 
+                    b.ToTable("conversations", t =>
+                        {
+                            t.HasCheckConstraint("CK_conversations_distinct_users", "user_a_id <> user_b_id");
+                        });
                     b.ToTable("conversations");
                 });
 
@@ -807,6 +811,8 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                     b.HasIndex("ReplyToMessageId");
 
                     b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "Id");
 
                     b.ToTable("messages");
                 });
@@ -1599,11 +1605,14 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
 
                     b.HasOne("DotNetSkeleton.Modules.MessagingModule.Entities.MessageEntity", "ReplyToMessage")
                         .WithMany("Replies")
+                        .HasForeignKey("ReplyToMessageId")
+                        .OnDelete(DeleteBehavior.SetNull);
                         .HasForeignKey("ReplyToMessageId");
 
                     b.HasOne("DotNetSkeleton.Modules.AuthModule.Entities.UserEntity", "Sender")
                         .WithMany()
                         .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
