@@ -13,6 +13,12 @@ public sealed class JobSeeder(
     private const int JobCreatorCount = 20;
     public const string FirstJobTitle = "Nhân viên hỗ trợ tiệc cưới";
 
+    private static readonly IReadOnlyDictionary<string, string> PreferredCategoryParents =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Quay video ngắn"] = "Media & sản xuất"
+        };
+
     public int Order => 5;
 
     private static readonly JobSeedDefinition[] JobDefinitions =
@@ -662,12 +668,28 @@ public sealed class JobSeeder(
             .Distinct()
             .ToArray();
         var categories = await context.JobCategories
+            .Include(category => category.Parent)
             .Where(category => category.ParentId != null &&
                                categoryNames.Contains(category.Name))
             .ToListAsync();
         var categoriesByName = categories
             .GroupBy(category => category.Name, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.Single(), StringComparer.Ordinal);
+            .ToDictionary(
+                group => group.Key,
+                group =>
+                {
+                    var matches = group.ToArray();
+                    if (matches.Length == 1)
+                        return matches[0];
+
+                    if (!PreferredCategoryParents.TryGetValue(group.Key, out var parentName))
+                        throw new InvalidOperationException(
+                            $"Job category '{group.Key}' has multiple matching records.");
+
+                    return matches.Single(category =>
+                        string.Equals(category.Parent?.Name, parentName, StringComparison.Ordinal));
+                },
+                StringComparer.Ordinal);
         var missingCategory = categoryNames.FirstOrDefault(
             name => !categoriesByName.ContainsKey(name));
         if (missingCategory is not null)

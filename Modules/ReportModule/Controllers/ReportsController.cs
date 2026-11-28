@@ -13,6 +13,17 @@ namespace DotNetSkeleton.Modules.ReportModule.Controllers;
 [Route("api/v1/reports")]
 public sealed class ReportsController(IReportsService reportsService) : ApiControllerBase
 {
+    [Authorize(Roles = "USER,ADMIN")]
+    [HttpPost]
+    [ProducesResponseType<ApiResponse<CreateReportResponseDto>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<CreateReportResponseDto>>> Create(
+        CreateReportRequestDto request,
+        CancellationToken cancellationToken) =>
+        CreatedResponse(await reportsService.CreateAsync(
+            User.GetRequiredUserId(),
+            request,
+            cancellationToken));
+
     [Authorize(Roles = "ADMIN", Policy = "permission:reports:read")]
     [HttpGet]
     [ProducesResponseType<ApiResponse<PagedReportsResponseDto>>(StatusCodes.Status200OK)]
@@ -20,6 +31,17 @@ public sealed class ReportsController(IReportsService reportsService) : ApiContr
         [FromQuery] ListReportsRequestDto request,
         CancellationToken cancellationToken) =>
         OkResponse(await reportsService.ListAsync(request, cancellationToken));
+
+    [Authorize(Roles = "USER,ADMIN")]
+    [HttpGet("me")]
+    [ProducesResponseType<ApiResponse<PagedReportsResponseDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<PagedReportsResponseDto>>> ListMine(
+        [FromQuery] ListReportsRequestDto request,
+        CancellationToken cancellationToken) =>
+        OkResponse(await reportsService.ListMineAsync(
+            User.GetRequiredUserId(),
+            request,
+            cancellationToken));
 
     [Authorize(Roles = "ADMIN", Policy = "permission:reports:read")]
     [HttpGet("{id:int}")]

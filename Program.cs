@@ -11,6 +11,7 @@ using DotNetSkeleton.Modules.NotificationModule.Extensions;
 using DotNetSkeleton.Modules.ExampleModule.Extensions;
 using DotNetSkeleton.Modules.WalletModule.Extensions;
 using DotNetSkeleton.Modules.ReportModule.Extensions;
+using DotNetSkeleton.Modules.MessagingModule.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,7 @@ builder.Services.AddProfileModule();
 builder.Services.AddNotificationModule();
 builder.Services.AddWalletModule();
 builder.Services.AddReportModule();
+builder.Services.AddMessagingModule();
 builder.Services
     .AddSharedApi()
     .AddSwaggerDocs()
