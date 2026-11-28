@@ -52,6 +52,26 @@ public interface IJobService
         int currentUserId,
         CancellationToken cancellationToken);
 
+    Task<JobFeedbackResponseDto> CreateFeedbackAsync(
+        int jobId,
+        int reviewerId,
+        CreateJobFeedbackRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<JobFeedbackResponseDto> CreateWorkerJobFeedbackAsync(
+        int jobId,
+        int reviewerId,
+        CreateWorkerJobFeedbackRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<JobFeedbackResponseDto>> ListJobFeedbackAsync(
+        int jobId,
+        CancellationToken cancellationToken);
+
+    Task<MyJobFeedbackListResponseDto> ListMyFeedbackAsync(
+        int userId,
+        CancellationToken cancellationToken);
+
     Task<JobListResponseDto> ListForCustomerAsync(
         ListJobsRequestDto request,
         int currentUserId,
