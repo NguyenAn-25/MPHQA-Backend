@@ -14,6 +14,59 @@ namespace DotNetSkeleton.Modules.JobModule.Controllers;
 [Authorize]
 public sealed class JobController(IJobService jobService, IApplicationService applicationService) : ApiControllerBase
 {
+    /// <summary>Creates the current employer's rating for a worker on a completed job.</summary>
+    [HttpPost("{id:int}/feedback/applicant")]
+    [ProducesResponseType<ApiResponse<JobFeedbackResponseDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ApiResponse<JobFeedbackResponseDto>>> CreateFeedback(
+        int id,
+        [FromBody] CreateJobFeedbackRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
+            return UnauthorizedResponse<JobFeedbackResponseDto>();
+
+        var result = await jobService.CreateFeedbackAsync(id, reviewerId, request, cancellationToken);
+        return CreatedResponse(result);
+    }
+
+    /// <summary>Creates the current worker's rating for a completed job.</summary>
+    [HttpPost("{id:int}/feedback/job")]
+    [ProducesResponseType<ApiResponse<JobFeedbackResponseDto>>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ApiResponse<JobFeedbackResponseDto>>> CreateWorkerFeedback(
+        int id,
+        [FromBody] CreateWorkerJobFeedbackRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
+            return UnauthorizedResponse<JobFeedbackResponseDto>();
+
+        var result = await jobService.CreateWorkerJobFeedbackAsync(id, reviewerId, request, cancellationToken);
+        return CreatedResponse(result);
+    }
+
+    /// <summary>Lists all feedback entries attached to a job.</summary>
+    [HttpGet("{id:int}/feedbacks")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<JobFeedbackResponseDto>>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<JobFeedbackResponseDto>>>> ListFeedback(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var result = await jobService.ListJobFeedbackAsync(id, cancellationToken);
+        return OkResponse(result);
+    }
+
     /// <summary>
     /// Returns all applications for a job owned by the current user, with applicant profile details.
     /// </summary>

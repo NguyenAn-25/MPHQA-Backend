@@ -5,6 +5,15 @@ namespace DotNetSkeleton.Modules.NotificationModule.Services.Interfaces;
 
 public interface INotificationsService
 {
+    Task<IReadOnlyList<MyNotificationResponseDto>> ListForUserAsync(
+        int userId,
+        CancellationToken cancellationToken);
+
+    Task<MyNotificationResponseDto> MarkAsReadAsync(
+        int userId,
+        int notificationId,
+        CancellationToken cancellationToken);
+
     Task<PagedNotificationsResponseDto> ListAsync(
         ListNotificationsRequestDto request,
         CancellationToken cancellationToken);

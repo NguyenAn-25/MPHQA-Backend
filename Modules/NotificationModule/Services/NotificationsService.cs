@@ -12,6 +12,48 @@ namespace DotNetSkeleton.Modules.NotificationModule.Services;
 
 public sealed class NotificationsService(AppDbContext context) : INotificationsService
 {
+    public async Task<IReadOnlyList<MyNotificationResponseDto>> ListForUserAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        var query = context.NotificationDetails
+            .AsNoTracking()
+            .Where(detail => detail.UserId == userId);
+        return await query
+            .OrderByDescending(detail => detail.Notification.CreatedAt)
+            .ThenByDescending(detail => detail.NotificationId)
+            .Select(detail => new MyNotificationResponseDto(
+                detail.NotificationId,
+                detail.Notification.Title,
+                detail.Notification.Content,
+                detail.Notification.CreatedAt,
+                detail.ReadAt))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<MyNotificationResponseDto> MarkAsReadAsync(
+        int userId,
+        int notificationId,
+        CancellationToken cancellationToken)
+    {
+        var detail = await context.NotificationDetails
+            .Include(item => item.Notification)
+            .SingleOrDefaultAsync(
+                item => item.UserId == userId && item.NotificationId == notificationId,
+                cancellationToken)
+            ?? throw new NotificationRecipientNotFoundException();
+
+        detail.ReadAt ??= DateTimeOffset.UtcNow;
+        await context.SaveChangesAsync(cancellationToken);
+
+        return new MyNotificationResponseDto(
+            detail.NotificationId,
+            detail.Notification.Title,
+            detail.Notification.Content,
+            detail.Notification.CreatedAt,
+            detail.ReadAt);
+    }
+
     public async Task<PagedNotificationsResponseDto> ListAsync(
         ListNotificationsRequestDto request,
         CancellationToken cancellationToken)

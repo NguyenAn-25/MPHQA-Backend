@@ -13,6 +13,159 @@ namespace DotNetSkeleton.Modules.JobModule.Services;
 
 public sealed class JobService(AppDbContext context) : Interfaces.IJobService
 {
+    public async Task<JobFeedbackResponseDto> CreateFeedbackAsync(
+        int jobId,
+        int reviewerId,
+        CreateJobFeedbackRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var job = await context.Jobs
+            .SingleOrDefaultAsync(candidate => candidate.Id == jobId, cancellationToken);
+        if (job is null)
+            throw new JobNotFoundByIdException(jobId);
+
+        if (job.CreatedBy != reviewerId)
+            throw new JobFeedbackCreationException(StatusCodes.Status403Forbidden,
+                "Chỉ nhà tuyển dụng tạo công việc mới được đánh giá.", "job_feedback_forbidden");
+
+        if (job.Status != JobStatus.Completed)
+            throw new JobFeedbackCreationException(StatusCodes.Status409Conflict,
+                "Chỉ có thể đánh giá sau khi công việc hoàn thành.", "job_not_completed");
+
+        var revieweeParticipated = await context.Applications.AnyAsync(application =>
+            application.JobId == jobId && application.UserId == request.RevieweeId &&
+            application.Status == ApplicationStatus.Finished, cancellationToken); // khi application hoàn thành thì được đánh giá
+        if (!revieweeParticipated)
+            throw new JobFeedbackCreationException(StatusCodes.Status400BadRequest,
+                "Người được đánh giá không phải ứng viên đã được nhận cho công việc này.",
+                "job_feedback_reviewee_invalid");
+
+        var alreadyReviewed = await context.JobFeedbacks.AnyAsync(feedback =>
+            feedback.JobId == jobId && feedback.ReviewerId == reviewerId &&
+            feedback.RevieweeId == request.RevieweeId, cancellationToken);
+        if (alreadyReviewed)
+            throw new JobFeedbackCreationException(StatusCodes.Status409Conflict,
+                "Bạn đã đánh giá ứng viên này cho công việc.", "job_feedback_already_exists");
+
+        var feedback = new JobFeedbackEntity
+        {
+            JobId = jobId,
+            ReviewerId = reviewerId,
+            RevieweeId = request.RevieweeId,
+            Star = request.Star,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Image = string.IsNullOrWhiteSpace(request.Image) ? null : request.Image.Trim(),
+            FeedbackAt = DateTimeOffset.UtcNow
+        };
+        context.JobFeedbacks.Add(feedback);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return new JobFeedbackResponseDto(feedback.Id, jobId, reviewerId, request.RevieweeId,
+            feedback.Star, feedback.Description, feedback.Image, feedback.FeedbackAt, job.Status);
+    }
+
+    public async Task<JobFeedbackResponseDto> CreateWorkerJobFeedbackAsync(
+        int jobId,
+        int reviewerId,
+        CreateWorkerJobFeedbackRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var job = await context.Jobs
+            .SingleOrDefaultAsync(candidate => candidate.Id == jobId, cancellationToken);
+        if (job is null)
+            throw new JobNotFoundByIdException(jobId);
+
+        if (job.Status != JobStatus.Completed)
+            throw new JobFeedbackCreationException(StatusCodes.Status409Conflict,
+                "Chỉ có thể đánh giá công việc sau khi công việc hoàn thành.", "job_not_completed");
+
+        var hasFinishedApplication = await context.Applications.AnyAsync(application =>
+            application.JobId == jobId && application.UserId == reviewerId &&
+            application.Status == ApplicationStatus.Finished, cancellationToken);
+        if (!hasFinishedApplication)
+            throw new JobFeedbackCreationException(StatusCodes.Status403Forbidden,
+                "Chỉ người làm đã hoàn thành công việc mới có thể đánh giá.",
+                "job_feedback_forbidden");
+
+        var alreadyReviewed = await context.JobFeedbacks.AnyAsync(feedback =>
+            feedback.JobId == jobId && feedback.ReviewerId == reviewerId &&
+            feedback.RevieweeId == job.CreatedBy, cancellationToken);
+        if (alreadyReviewed)
+            throw new JobFeedbackCreationException(StatusCodes.Status409Conflict,
+                "Bạn đã đánh giá công việc này.", "job_feedback_already_exists");
+
+        var feedback = new JobFeedbackEntity
+        {
+            JobId = jobId,
+            ReviewerId = reviewerId,
+            RevieweeId = job.CreatedBy,
+            Star = request.Star,
+            Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+            Image = string.IsNullOrWhiteSpace(request.Image) ? null : request.Image.Trim(),
+            FeedbackAt = DateTimeOffset.UtcNow
+        };
+        context.JobFeedbacks.Add(feedback);
+        await context.SaveChangesAsync(cancellationToken);
+
+        return new JobFeedbackResponseDto(feedback.Id, jobId, reviewerId, job.CreatedBy,
+            feedback.Star, feedback.Description, feedback.Image, feedback.FeedbackAt, job.Status);
+    }
+
+    public async Task<IReadOnlyList<JobFeedbackResponseDto>> ListJobFeedbackAsync(
+        int jobId,
+        CancellationToken cancellationToken)
+    {
+        var jobExists = await context.Jobs.AnyAsync(job => job.Id == jobId, cancellationToken);
+        if (!jobExists)
+            throw new JobNotFoundByIdException(jobId);
+
+        return await context.JobFeedbacks
+            .AsNoTracking()
+            .Where(feedback => feedback.JobId == jobId)
+            .OrderByDescending(feedback => feedback.FeedbackAt)
+            .ThenByDescending(feedback => feedback.Id)
+            .Select(feedback => new JobFeedbackResponseDto(
+                feedback.Id,
+                feedback.JobId,
+                feedback.ReviewerId,
+                feedback.RevieweeId,
+                feedback.Star,
+                feedback.Description,
+                feedback.Image,
+                feedback.FeedbackAt,
+                feedback.Job.Status))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<MyJobFeedbackListResponseDto> ListMyFeedbackAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        var feedback = context.JobFeedbacks.AsNoTracking();
+        var received = await feedback
+            .Where(item => item.RevieweeId == userId)
+            .OrderByDescending(item => item.FeedbackAt)
+            .ThenByDescending(item => item.Id)
+            .Select(item => new JobFeedbackResponseDto(item.Id, item.JobId, item.ReviewerId,
+                item.RevieweeId, item.Star, item.Description, item.Image, item.FeedbackAt, item.Job.Status))
+            .ToListAsync(cancellationToken);
+        var sent = await feedback
+            .Where(item => item.ReviewerId == userId)
+            .OrderByDescending(item => item.FeedbackAt)
+            .ThenByDescending(item => item.Id)
+            .Select(item => new JobFeedbackResponseDto(item.Id, item.JobId, item.ReviewerId,
+                item.RevieweeId, item.Star, item.Description, item.Image, item.FeedbackAt, item.Job.Status))
+            .ToListAsync(cancellationToken);
+
+        return new MyJobFeedbackListResponseDto(
+            received,
+            received.Count == 0 ? null : received.Average(item => (decimal)item.Star),
+            received.Count,
+            sent,
+            sent.Count == 0 ? null : sent.Average(item => (decimal)item.Star),
+            sent.Count);
+    }
+
     public async Task CancelAsync(
         int jobId,
         int currentUserId,

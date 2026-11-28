@@ -1,20 +1,29 @@
-# Quản lý thông báo
+﻿# Quáº£n lÃ½ thÃ´ng bÃ¡o
 
-`NotificationModule` cung cấp API quản trị thông báo đã gửi. Các route yêu cầu role `ADMIN` cùng permission tương ứng trong function `NOTIFICATIONS`.
+`NotificationModule` cung cáº¥p API quáº£n trá»‹ thÃ´ng bÃ¡o Ä‘Ã£ gá»­i. CÃ¡c route yÃªu cáº§u role `ADMIN` cÃ¹ng permission tÆ°Æ¡ng á»©ng trong function `NOTIFICATIONS`.
 
-| Method và route | Permission | Tác dụng |
+NgÆ°á»i dÃ¹ng Ä‘Ã£ Ä‘Äƒng nháº­p cÃ³ thá»ƒ xem vÃ  cáº­p nháº­t tráº¡ng thÃ¡i Ä‘á»c cá»§a thÃ´ng bÃ¡o nháº­n Ä‘Æ°á»£c:
+
+| Method vÃ  route | TÃ¡c dá»¥ng |
+|---|---|
+| `GET /api/v1/notifications/me` | Láº¥y thÃ´ng bÃ¡o cá»§a tÃ i khoáº£n hiá»‡n táº¡i, gá»“m `readAt`, tiÃªu Ä‘á», ná»™i dung vÃ  thá»i gian gá»­i (`createdAt`) |
+| `PATCH /api/v1/notifications/{id}/read` | ÄÃ¡nh dáº¥u thÃ´ng bÃ¡o Ä‘Ã£ Ä‘á»c; chá»‰ cáº­p nháº­t notification detail thuá»™c tÃ i khoáº£n hiá»‡n táº¡i |
+
+Danh sÃ¡ch sáº¯p xáº¿p má»›i nháº¥t trÆ°á»›c vÃ  há»— trá»£ phÃ¢n trang tÃ¹y chá»n. Náº¿u thÃ´ng bÃ¡o khÃ´ng thuá»™c ngÆ°á»i dÃ¹ng hiá»‡n táº¡i hoáº·c khÃ´ng tá»“n táº¡i, API cáº­p nháº­t tráº£ `404`. Gá»i cáº­p nháº­t nhiá»u láº§n giá»¯ nguyÃªn thá»i Ä‘iá»ƒm Ä‘á»c Ä‘áº§u tiÃªn.
+
+| Method vÃ  route | Permission | TÃ¡c dá»¥ng |
 |---|---|---|
-| `GET /api/v1/notifications?search=...&sendTo=...` | `notifications:read` | Lấy danh sách thông báo gồm nội dung, nhóm nhận, số người nhận, số đã đọc và người tạo |
-| `GET /api/v1/notifications/{id}?page=1&pageSize=20` | `notifications:read` | Xem nội dung và danh sách người nhận có phân trang |
-| `POST /api/v1/notifications` | `notifications:create` | Tạo thông báo và sinh danh sách người nhận |
+| `GET /api/v1/notifications?search=...&sendTo=...` | `notifications:read` | Láº¥y danh sÃ¡ch thÃ´ng bÃ¡o gá»“m ná»™i dung, nhÃ³m nháº­n, sá»‘ ngÆ°á»i nháº­n, sá»‘ Ä‘Ã£ Ä‘á»c vÃ  ngÆ°á»i táº¡o |
+| `GET /api/v1/notifications/{id}?page=1&pageSize=20` | `notifications:read` | Xem ná»™i dung vÃ  danh sÃ¡ch ngÆ°á»i nháº­n cÃ³ phÃ¢n trang |
+| `POST /api/v1/notifications` | `notifications:create` | Táº¡o thÃ´ng bÃ¡o vÃ  sinh danh sÃ¡ch ngÆ°á»i nháº­n |
 
-Danh sách mặc định trả toàn bộ kết quả, sắp theo `id` tăng dần. Truyền `page` hoặc `pageSize` mới bật phân trang; nếu thiếu một tham số thì mặc định `page = 1`, `pageSize = 20`, tối đa 100 dòng/trang. `search` tìm theo tiêu đề hoặc nội dung. `sendTo` là bộ lọc tùy chọn, nhận mã enum tiếng Anh hoặc nhãn tiếng Việt tương ứng.
+Danh sÃ¡ch máº·c Ä‘á»‹nh tráº£ toÃ n bá»™ káº¿t quáº£, sáº¯p theo `id` tÄƒng dáº§n. Truyá»n `page` hoáº·c `pageSize` má»›i báº­t phÃ¢n trang; náº¿u thiáº¿u má»™t tham sá»‘ thÃ¬ máº·c Ä‘á»‹nh `page = 1`, `pageSize = 20`, tá»‘i Ä‘a 100 dÃ²ng/trang. `search` tÃ¬m theo tiÃªu Ä‘á» hoáº·c ná»™i dung. `sendTo` lÃ  bá»™ lá»c tÃ¹y chá»n, nháº­n mÃ£ enum tiáº¿ng Anh hoáº·c nhÃ£n tiáº¿ng Viá»‡t tÆ°Æ¡ng á»©ng.
 
-Summary trả `id`, `title`, `content`, `sendTo`, `totalRecipients`, `readCount`, `createdAt` và `creator` (`id`, `publicId`, `fullname`). `readCount` là số người nhận đã đọc thông báo. Nếu creator chưa có profile, `fullname` trả `Quản trị viên`. Detail trả thông tin creator (`id`, `fullname`) và `recipients`; mỗi recipient gồm ID của notification detail, `readAt` và thông tin user (`id`, `publicId`, `phone`, `fullname`, `avatar`). Nếu user chưa có profile thì `fullname` trả chuỗi rỗng, còn `avatar` là `null`.
+Summary tráº£ `id`, `title`, `content`, `sendTo`, `totalRecipients`, `readCount`, `createdAt` vÃ  `creator` (`id`, `publicId`, `fullname`). `readCount` lÃ  sá»‘ ngÆ°á»i nháº­n Ä‘Ã£ Ä‘á»c thÃ´ng bÃ¡o. Náº¿u creator chÆ°a cÃ³ profile, `fullname` tráº£ `Quáº£n trá»‹ viÃªn`. Detail tráº£ thÃ´ng tin creator (`id`, `fullname`) vÃ  `recipients`; má»—i recipient gá»“m ID cá»§a notification detail, `readAt` vÃ  thÃ´ng tin user (`id`, `publicId`, `phone`, `fullname`, `avatar`). Náº¿u user chÆ°a cÃ³ profile thÃ¬ `fullname` tráº£ chuá»—i rá»—ng, cÃ²n `avatar` lÃ  `null`.
 
-Với API xem chi tiết, `page` và `pageSize` chỉ áp dụng cho danh sách `recipients`. Không truyền hai tham số thì trả toàn bộ người nhận. Muốn phân trang, truyền `pageSize` (từ 1 đến 100); `page` là tùy chọn và mặc định bằng 1. Nếu truyền `page` thì phải truyền cả `pageSize`. `recipients.totalCount` và `recipients.readCount` luôn là tổng của toàn bộ người nhận, không chỉ trang hiện tại. Response khi tạo notification cũng trả toàn bộ recipients.
+Vá»›i API xem chi tiáº¿t, `page` vÃ  `pageSize` chá»‰ Ã¡p dá»¥ng cho danh sÃ¡ch `recipients`. KhÃ´ng truyá»n hai tham sá»‘ thÃ¬ tráº£ toÃ n bá»™ ngÆ°á»i nháº­n. Muá»‘n phÃ¢n trang, truyá»n `pageSize` (tá»« 1 Ä‘áº¿n 100); `page` lÃ  tÃ¹y chá»n vÃ  máº·c Ä‘á»‹nh báº±ng 1. Náº¿u truyá»n `page` thÃ¬ pháº£i truyá»n cáº£ `pageSize`. `recipients.totalCount` vÃ  `recipients.readCount` luÃ´n lÃ  tá»•ng cá»§a toÃ n bá»™ ngÆ°á»i nháº­n, khÃ´ng chá»‰ trang hiá»‡n táº¡i. Response khi táº¡o notification cÅ©ng tráº£ toÃ n bá»™ recipients.
 
-Response danh sách:
+Response danh sÃ¡ch:
 
 ```json
 {
@@ -24,16 +33,16 @@ Response danh sách:
     "items": [
       {
         "id": 12,
-        "title": "Cập nhật lịch làm việc",
-        "content": "Lịch nhận việc tuần này đã được cập nhật.",
-        "sendTo": "Người dùng đã xác thực",
+        "title": "Cáº­p nháº­t lá»‹ch lÃ m viá»‡c",
+        "content": "Lá»‹ch nháº­n viá»‡c tuáº§n nÃ y Ä‘Ã£ Ä‘Æ°á»£c cáº­p nháº­t.",
+        "sendTo": "NgÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c",
         "totalRecipients": 35,
         "readCount": 18,
         "createdAt": "2026-11-16T08:00:00Z",
         "creator": {
           "id": 1,
           "publicId": "00000000-0000-0000-0000-000000000001",
-          "fullname": "Quản trị viên"
+          "fullname": "Quáº£n trá»‹ viÃªn"
         }
       }
     ],
@@ -47,44 +56,44 @@ Response danh sách:
 }
 ```
 
-## Tạo và gửi thông báo
+## Táº¡o vÃ  gá»­i thÃ´ng bÃ¡o
 
-`sendTo` là enum. JSON body và query nhận mã tiếng Anh hoặc nhãn tiếng Việt; response trả nhãn tiếng Việt:
+`sendTo` lÃ  enum. JSON body vÃ  query nháº­n mÃ£ tiáº¿ng Anh hoáº·c nhÃ£n tiáº¿ng Viá»‡t; response tráº£ nhÃ£n tiáº¿ng Viá»‡t:
 
-| Mã tiếng Anh | Nhãn tiếng Việt trong request/response | Người nhận | Trường bổ sung |
+| MÃ£ tiáº¿ng Anh | NhÃ£n tiáº¿ng Viá»‡t trong request/response | NgÆ°á»i nháº­n | TrÆ°á»ng bá»• sung |
 |---|---|---|---|
-| `ALL` | `Tất cả người dùng` | Tất cả tài khoản role `USER` | Không gửi `userId` |
-| `VERIFIED_USERS` | `Người dùng đã xác thực` | Tài khoản role `USER` đã xác thực danh tính (`identity_verified_at` có giá trị) | Không gửi `userId` |
-| `SPECIFIC_USER` | `Người dùng cụ thể` | Một tài khoản role `USER` | Bắt buộc `userId` |
+| `ALL` | `Táº¥t cáº£ ngÆ°á»i dÃ¹ng` | Táº¥t cáº£ tÃ i khoáº£n role `USER` | KhÃ´ng gá»­i `userId` |
+| `VERIFIED_USERS` | `NgÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c` | TÃ i khoáº£n role `USER` Ä‘Ã£ xÃ¡c thá»±c danh tÃ­nh (`identity_verified_at` cÃ³ giÃ¡ trá»‹) | KhÃ´ng gá»­i `userId` |
+| `SPECIFIC_USER` | `NgÆ°á»i dÃ¹ng cá»¥ thá»ƒ` | Má»™t tÃ i khoáº£n role `USER` | Báº¯t buá»™c `userId` |
 
-Ví dụ gửi cho nhóm người dùng đã xác thực:
+VÃ­ dá»¥ gá»­i cho nhÃ³m ngÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c:
 
 ```json
 {
-  "title": "Cập nhật lịch làm việc",
-  "content": "Lịch nhận việc tuần này đã được cập nhật.",
-  "sendTo": "Người dùng đã xác thực"
+  "title": "Cáº­p nháº­t lá»‹ch lÃ m viá»‡c",
+  "content": "Lá»‹ch nháº­n viá»‡c tuáº§n nÃ y Ä‘Ã£ Ä‘Æ°á»£c cáº­p nháº­t.",
+  "sendTo": "NgÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c"
 }
 ```
 
-Ví dụ gửi cho một người:
+VÃ­ dá»¥ gá»­i cho má»™t ngÆ°á»i:
 
 ```json
 {
-  "title": "Nhắc bổ sung hồ sơ",
-  "content": "Vui lòng cập nhật thông tin hồ sơ của bạn.",
-  "sendTo": "Người dùng cụ thể",
+  "title": "Nháº¯c bá»• sung há»“ sÆ¡",
+  "content": "Vui lÃ²ng cáº­p nháº­t thÃ´ng tin há»“ sÆ¡ cá»§a báº¡n.",
+  "sendTo": "NgÆ°á»i dÃ¹ng cá»¥ thá»ƒ",
   "userId": 24
 }
 ```
 
-Khi gửi theo nhóm không có người nhận phù hợp, API trả lỗi thay vì tạo thông báo rỗng. Tạo thành công trả HTTP `201 Created` cùng detail và danh sách notification detail vừa được tạo; tất cả người nhận mới có `readAt = null`.
+Khi gá»­i theo nhÃ³m khÃ´ng cÃ³ ngÆ°á»i nháº­n phÃ¹ há»£p, API tráº£ lá»—i thay vÃ¬ táº¡o thÃ´ng bÃ¡o rá»—ng. Táº¡o thÃ nh cÃ´ng tráº£ HTTP `201 Created` cÃ¹ng detail vÃ  danh sÃ¡ch notification detail vá»«a Ä‘Æ°á»£c táº¡o; táº¥t cáº£ ngÆ°á»i nháº­n má»›i cÃ³ `readAt = null`.
 
-Profile `ADMIN_DEFAULT` có `notifications:read` và `notifications:create`. Migration `AddNotificationFunctionCatalog` thêm function/grant này vào database đã có; seeder đồng bộ catalog trong Development. EF converter lưu `send_to` dưới dạng mã tương thích `ALL_USERS`, `VERIFIED_USERS` hoặc `USER` để đọc và lọc được dữ liệu hiện có.
+Profile `ADMIN_DEFAULT` cÃ³ `notifications:read` vÃ  `notifications:create`. Migration `AddNotificationFunctionCatalog` thÃªm function/grant nÃ y vÃ o database Ä‘Ã£ cÃ³; seeder Ä‘á»“ng bá»™ catalog trong Development. EF converter lÆ°u `send_to` dÆ°á»›i dáº¡ng mÃ£ tÆ°Æ¡ng thÃ­ch `ALL_USERS`, `VERIFIED_USERS` hoáº·c `USER` Ä‘á»ƒ Ä‘á»c vÃ  lá»c Ä‘Æ°á»£c dá»¯ liá»‡u hiá»‡n cÃ³.
 
-Trong môi trường Development, `NotificationDevelopmentSampleDataSeeder` tạo 30 thông báo mẫu cùng notification detail cho các nhóm `ALL`, `VERIFIED_USERS` và `SPECIFIC_USER`. Dữ liệu có cả người nhận đã đọc và chưa đọc; seeder có thể chạy lại mà không tạo trùng thông báo hoặc recipient.
+Trong mÃ´i trÆ°á»ng Development, `NotificationDevelopmentSampleDataSeeder` táº¡o 30 thÃ´ng bÃ¡o máº«u cÃ¹ng notification detail cho cÃ¡c nhÃ³m `ALL`, `VERIFIED_USERS` vÃ  `SPECIFIC_USER`. Dá»¯ liá»‡u cÃ³ cáº£ ngÆ°á»i nháº­n Ä‘Ã£ Ä‘á»c vÃ  chÆ°a Ä‘á»c; seeder cÃ³ thá»ƒ cháº¡y láº¡i mÃ  khÃ´ng táº¡o trÃ¹ng thÃ´ng bÃ¡o hoáº·c recipient.
 
-Ví dụ response chi tiết notification:
+VÃ­ dá»¥ response chi tiáº¿t notification:
 
 ```json
 {
@@ -92,13 +101,13 @@ Ví dụ response chi tiết notification:
   "message": null,
   "data": {
     "id": 12,
-    "title": "Cập nhật lịch làm việc",
-    "content": "Lịch nhận việc tuần này đã được cập nhật.",
-    "sendTo": "Người dùng đã xác thực",
+    "title": "Cáº­p nháº­t lá»‹ch lÃ m viá»‡c",
+    "content": "Lá»‹ch nháº­n viá»‡c tuáº§n nÃ y Ä‘Ã£ Ä‘Æ°á»£c cáº­p nháº­t.",
+    "sendTo": "NgÆ°á»i dÃ¹ng Ä‘Ã£ xÃ¡c thá»±c",
     "createdAt": "2026-11-16T08:00:00Z",
     "creator": {
       "id": 1,
-      "fullname": "Quản trị viên"
+      "fullname": "Quáº£n trá»‹ viÃªn"
     },
     "recipients": {
       "items": [
@@ -109,7 +118,7 @@ Ví dụ response chi tiết notification:
             "id": 24,
             "publicId": "00000000-0000-0000-0000-000000000024",
             "phone": "+12025550123",
-            "fullname": "Nguyễn Văn A",
+            "fullname": "Nguyá»…n VÄƒn A",
             "avatar": null
           }
         }
@@ -125,3 +134,4 @@ Ví dụ response chi tiết notification:
   "traceId": "string"
 }
 ```
+
