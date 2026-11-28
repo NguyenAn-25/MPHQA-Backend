@@ -13,7 +13,6 @@ using DotNetSkeleton.Modules.ReportModule.Entities;
 using DotNetSkeleton.Modules.WalletModule.Entities;
 using DotNetSkeleton.Modules.WalletModule.Converters;
 using DotNetSkeleton.Modules.ReportModule.Converters;
-using DotNetSkeleton.Modules.MessagingModule.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace DotNetSkeleton.Shared.Persistence;
@@ -54,9 +53,6 @@ public class AppDbContext : DbContext
     public DbSet<NotificationEntity> Notifications => Set<NotificationEntity>();
     public DbSet<NotificationDetailEntity> NotificationDetails => Set<NotificationDetailEntity>();
     public DbSet<ReportEntity> Reports => Set<ReportEntity>();
-    public DbSet<ConversationEntity> Conversations => Set<ConversationEntity>();
-    public DbSet<MessageEntity> Messages => Set<MessageEntity>();
-    public DbSet<MessageImageEntity> MessageImages => Set<MessageImageEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
