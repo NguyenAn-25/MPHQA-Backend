@@ -5,7 +5,17 @@ namespace DotNetSkeleton.Modules.ReportModule.Services.Interfaces;
 
 public interface IReportsService
 {
+    Task<CreateReportResponseDto> CreateAsync(
+        int senderId,
+        CreateReportRequestDto request,
+        CancellationToken cancellationToken);
+
     Task<PagedReportsResponseDto> ListAsync(
+        ListReportsRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<PagedReportsResponseDto> ListMineAsync(
+        int senderId,
         ListReportsRequestDto request,
         CancellationToken cancellationToken);
 

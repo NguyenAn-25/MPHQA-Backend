@@ -268,6 +268,7 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_conversations", x => x.id);
+                    table.CheckConstraint("CK_conversations_distinct_users", "user_a_id <> user_b_id");
                     table.ForeignKey(
                         name: "FK_conversations_user_user_a_id",
                         column: x => x.user_a_id,
@@ -495,13 +496,14 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                         name: "FK_messages_messages_reply_to_message_id",
                         column: x => x.reply_to_message_id,
                         principalTable: "messages",
-                        principalColumn: "id");
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.SetNull);
                     table.ForeignKey(
                         name: "FK_messages_user_sender_id",
                         column: x => x.sender_id,
                         principalTable: "user",
                         principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -939,9 +941,9 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                 column: "message_id");
 
             migrationBuilder.CreateIndex(
-                name: "IX_messages_conversation_id",
+                name: "IX_messages_conversation_id_id",
                 table: "messages",
-                column: "conversation_id");
+                columns: new[] { "conversation_id", "id" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_messages_reply_to_message_id",
