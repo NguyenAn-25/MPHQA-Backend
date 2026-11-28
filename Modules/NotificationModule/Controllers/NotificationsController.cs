@@ -13,6 +13,23 @@ namespace DotNetSkeleton.Modules.NotificationModule.Controllers;
 [Route("api/v1/notifications")]
 public sealed class NotificationsController(INotificationsService notificationsService) : ApiControllerBase
 {
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<MyNotificationResponseDto>>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<MyNotificationResponseDto>>>> ListMine(
+        CancellationToken cancellationToken) =>
+        OkResponse(await notificationsService.ListForUserAsync(
+            User.GetRequiredUserId(), cancellationToken));
+
+    [Authorize]
+    [HttpPatch("{id:int}/read")]
+    [ProducesResponseType<ApiResponse<MyNotificationResponseDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<MyNotificationResponseDto>>> MarkAsRead(
+        int id,
+        CancellationToken cancellationToken) =>
+        OkResponse(await notificationsService.MarkAsReadAsync(
+            User.GetRequiredUserId(), id, cancellationToken));
+
     [Authorize(Roles = "ADMIN", Policy = "permission:notifications:read")]
     [HttpGet]
     [ProducesResponseType<ApiResponse<PagedNotificationsResponseDto>>(StatusCodes.Status200OK)]
