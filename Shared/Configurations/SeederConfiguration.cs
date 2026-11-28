@@ -5,7 +5,6 @@ using DotNetSkeleton.Modules.SkillModule.Seeders;
 using DotNetSkeleton.Modules.ProfileModule.Seeders;
 using DotNetSkeleton.Modules.NotificationModule.Seeders;
 using DotNetSkeleton.Modules.ReportModule.Seeders;
-using DotNetSkeleton.Modules.JobModule.Seeders;
 using DotNetSkeleton.Modules.MessagingModule.Seeders;
 
 public static class SeederExtensions
