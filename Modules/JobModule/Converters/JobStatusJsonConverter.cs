@@ -6,34 +6,38 @@ namespace DotNetSkeleton.Modules.JobModule.Converters;
 
 public sealed class JobStatusJsonConverter : JsonConverter<JobStatus>
 {
-    public override JobStatus Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    public override JobStatus Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options)
     {
         if (reader.TokenType != JsonTokenType.String)
-            throw new JsonException("status phải là chuỗi.");
+            throw new JsonException("Giá trị enum phải là chuỗi.");
 
-        return reader.GetString()?.Trim().ToUpperInvariant() switch
+        return reader.GetString() switch
         {
-            "PENDING" or "ĐANG CHỜ DUYỆT" => JobStatus.Pending,
-            "ACCEPTED" or "ĐÃ DUYỆT" => JobStatus.Accepted,
-            "REJECTED" or "ĐÃ TỪ CHỐI" => JobStatus.Rejected,
-            "FULL" or "ĐÃ ĐỦ NGƯỜI" => JobStatus.Full,
-            "WORKING" or "ĐANG LÀM" => JobStatus.Working,
-            "COMPLETED" or "ĐÃ HOÀN THÀNH" => JobStatus.Completed,
-            "CANCELLED" or "ĐÃ HỦY" => JobStatus.Cancelled,
-            _ => throw new JsonException("status công việc không hợp lệ.")
+            "PENDING" => JobStatus.Pending,
+            "ACCEPTED" => JobStatus.Accepted,
+            "WORKING" => JobStatus.Working,
+            "COMPLETED" => JobStatus.Completed,
+            "REJECTED" => JobStatus.Rejected,
+            "CANCELLED" => JobStatus.Cancelled,
+            _ => throw new JsonException("Trạng thái công việc không hợp lệ.")
         };
     }
 
-    public override void Write(Utf8JsonWriter writer, JobStatus value, JsonSerializerOptions options) =>
+    public override void Write(
+        Utf8JsonWriter writer,
+        JobStatus value,
+        JsonSerializerOptions options) =>
         writer.WriteStringValue(value switch
         {
-            JobStatus.Pending => "Đang chờ duyệt",
-            JobStatus.Accepted => "Đã duyệt",
-            JobStatus.Rejected => "Đã từ chối",
-            JobStatus.Full => "Đã đủ người",
-            JobStatus.Working => "Đang làm",
-            JobStatus.Completed => "Đã hoàn thành",
-            JobStatus.Cancelled => "Đã hủy",
+            JobStatus.Pending => "PENDING",
+            JobStatus.Accepted => "ACCEPTED",
+            JobStatus.Working => "WORKING",
+            JobStatus.Completed => "COMPLETED",
+            JobStatus.Rejected => "REJECTED",
+            JobStatus.Cancelled => "CANCELLED",
             _ => throw new JsonException($"Trạng thái công việc không được hỗ trợ: {value}.")
         });
 }

@@ -10,9 +10,8 @@ public enum JobStatus
 {
     Pending,
     Accepted,
-    Rejected,
-    Full,
     Working,
     Completed,
+    Rejected,
     Cancelled
 }

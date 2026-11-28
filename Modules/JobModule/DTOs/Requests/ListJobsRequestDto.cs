@@ -1,53 +1,43 @@
 using System.ComponentModel.DataAnnotations;
 using DotNetSkeleton.Modules.JobModule.Enums;
-using DotNetSkeleton.Shared.Pagination;
 
 namespace DotNetSkeleton.Modules.JobModule.DTOs.Requests;
 
-public sealed class ListJobsRequestDto : IValidatableObject
+/// <summary>
+/// Filters and cursor options for a job list.
+/// </summary>
+public sealed record ListJobsRequestDto
 {
-    [Range(1, int.MaxValue, ErrorMessage = "page phải lớn hơn hoặc bằng 1.")]
-    public int? Page { get; init; }
+    /// <summary>Opaque cursor returned by the previous request.</summary>
+    public string? Cursor { get; init; }
 
-    [Range(1, 100, ErrorMessage = "pageSize phải nằm trong khoảng từ 1 đến 100.")]
-    public int? PageSize { get; init; }
+    /// <summary>Maximum number of jobs to return.</summary>
+    [Range(1, 100)]
+    public int PageSize { get; init; } = 20;
 
-    [MaxLength(200, ErrorMessage = "Từ khóa tìm kiếm không được vượt quá 200 ký tự.")]
-    public string? Search { get; init; }
-
+    /// <summary>Filters jobs by their current status.</summary>
     public JobStatus? Status { get; init; }
 
-    public JobPricingModel? PricingModel { get; init; }
-
-    [Range(1, int.MaxValue, ErrorMessage = "categoryId phải lớn hơn 0.")]
+    /// <summary>Job category identifier.</summary>
+    [Range(1, int.MaxValue)]
     public int? CategoryId { get; init; }
 
-    [Range(1, int.MaxValue, ErrorMessage = "createdBy phải lớn hơn 0.")]
-    public int? CreatedBy { get; init; }
+    /// <summary>Case-insensitive text matched against the job address.</summary>
+    [MaxLength(200)]
+    public string? Location { get; init; }
 
-    public DateTimeOffset? CreatedFrom { get; init; }
+    /// <summary>Filters jobs by the poster's account verification state.</summary>
+    public bool? IsVerified { get; init; }
 
-    public DateTimeOffset? CreatedTo { get; init; }
+    /// <summary>Minimum average feedback rating.</summary>
+    [Range(0, 5)]
+    public decimal? RatingMin { get; init; }
 
-    public PaginationOptions GetPaginationOptions() => new(
-        Page.HasValue || PageSize.HasValue,
-        Page ?? 1,
-        PageSize ?? 1);
+    /// <summary>Maximum salary value.</summary>
+    [Range(0, double.MaxValue)]
+    public decimal? SalaryMax { get; init; }
 
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (Page.HasValue && !PageSize.HasValue)
-        {
-            yield return new ValidationResult(
-                "pageSize là bắt buộc khi truyền page.",
-                [nameof(PageSize)]);
-        }
-
-        if (CreatedFrom is not null && CreatedTo is not null && CreatedFrom > CreatedTo)
-        {
-            yield return new ValidationResult(
-                "createdFrom phải nhỏ hơn hoặc bằng createdTo.",
-                [nameof(CreatedFrom), nameof(CreatedTo)]);
-        }
-    }
+    /// <summary>Minimum salary value.</summary>
+    [Range(0, double.MaxValue)]
+    public decimal? SalaryMin { get; init; }
 }

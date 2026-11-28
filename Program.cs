@@ -8,6 +8,8 @@ using DotNetSkeleton.Modules.JobModule.Extensions;
 using DotNetSkeleton.Modules.SkillModule.Extensions;
 using DotNetSkeleton.Modules.ProfileModule.Extensions;
 using DotNetSkeleton.Modules.NotificationModule.Extensions;
+using DotNetSkeleton.Modules.ExampleModule.Extensions;
+using DotNetSkeleton.Modules.WalletModule.Extensions;
 using DotNetSkeleton.Modules.ReportModule.Extensions;
 using DotNetSkeleton.Modules.MessagingModule.Extensions;
 
@@ -20,16 +22,18 @@ builder.Services.AddJobModule();
 builder.Services.AddSkillModule();
 builder.Services.AddProfileModule();
 builder.Services.AddNotificationModule();
+builder.Services.AddWalletModule();
 builder.Services.AddReportModule();
 builder.Services.AddMessagingModule();
 builder.Services
     .AddSharedApi()
     .AddSwaggerDocs()
     .AddDatabase(builder.Configuration);
+builder.Services.AddFrontendCors(builder.Configuration);
 
 builder.Services.AddSeeders();
 
-builder.Services.AddApplicationServices();
+builder.Services.AddExampleModule();
 
 var app = builder.Build();
 
@@ -40,17 +44,16 @@ app.UseSwaggerDocs();
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseCors("Frontend");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-//config seeder
-if (app.Environment.IsDevelopment())
-{
-    await app.SeedDatabaseAsync();
-}
+// Apply pending migrations and run registered seeders in every environment.
+// Fixture seeders enforce their own environment and configuration checks.
+await app.SeedDatabaseAsync();
 
 app.MapGet("/", (HttpContext context) =>
 {

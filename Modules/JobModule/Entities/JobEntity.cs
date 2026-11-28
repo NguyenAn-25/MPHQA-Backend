@@ -109,7 +109,7 @@ public sealed class JobEntity
 
     [Required]
     [Column("pricing_model")]
-    public JobPricingModel PricingModel { get; set; }
+    public PricingModel PricingModel { get; set; } = PricingModel.TimeBased;
 
     [Required]
     [Column("post_fee_coin")]
