@@ -20,6 +20,7 @@ public static class WalletServiceCollectionExtensions
         });
 
         services.AddScoped<IPaymentMethodService, PaymentMethodService>();
+        services.AddScoped<IAdminWalletTransactionsService, AdminWalletTransactionsService>();
 
         return services;
     }
