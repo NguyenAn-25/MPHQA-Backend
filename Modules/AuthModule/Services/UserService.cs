@@ -62,6 +62,70 @@ public sealed class UserService(
             totalCount);
     }
 
+    public async Task<PagedAdminUsersResponseDto> ListAdminAsync(
+        ListAdminUsersRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var query = context.Users.AsNoTracking();
+        var pagination = request.GetPaginationOptions();
+        var search = request.Search?.Trim();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var hasPublicId = Guid.TryParse(search, out var publicId);
+            query = query.Where(user =>
+                user.Phone.Contains(search) ||
+                context.Profiles.Any(profile =>
+                    profile.UserId == user.Id && profile.Fullname.Contains(search)) ||
+                (hasPublicId && user.PublicId == publicId));
+        }
+
+        if (request.Role is { } role)
+            query = query.Where(user => user.Role == role);
+        if (request.IsActive is { } isActive)
+            query = query.Where(user => user.IsActive == isActive);
+        if (request.IsVerified is { } isVerified)
+            query = query.Where(user => user.IsVerified == isVerified);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        IQueryable<UserEntity> usersQuery = query.OrderBy(user => user.Id);
+        if (pagination.IsEnabled)
+        {
+            var offset = ((long)pagination.Page - 1) * pagination.PageSize;
+            if (offset > int.MaxValue)
+                return new PagedAdminUsersResponseDto([], pagination.Page, pagination.PageSize, totalCount);
+
+            usersQuery = usersQuery.Skip((int)offset).Take(pagination.PageSize);
+        }
+
+        var users = await usersQuery
+            .Select(user => new AdminUserListItemResponseDto(
+                user.Id,
+                user.PublicId,
+                user.Phone,
+                user.Role,
+                user.IsActive,
+                user.IsVerified,
+                user.VerifiedAt,
+                user.CreatedAt,
+                context.Profiles
+                    .Where(profile => profile.UserId == user.Id)
+                    .Select(profile => new AdminUserProfileResponseDto(
+                        profile.Fullname,
+                        profile.Avatar,
+                        profile.Major,
+                        profile.Gender,
+                        profile.Birthdate,
+                        profile.Address))
+                    .SingleOrDefault()))
+            .ToListAsync(cancellationToken);
+
+        return new PagedAdminUsersResponseDto(
+            users,
+            pagination.Page,
+            pagination.IsEnabled ? pagination.PageSize : users.Count,
+            totalCount);
+    }
+
     public async Task<UserDetailResponseDto> GetByIdAsync(
         int id,
         CancellationToken cancellationToken)
