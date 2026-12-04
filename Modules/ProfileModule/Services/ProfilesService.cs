@@ -26,6 +26,17 @@ public sealed class ProfilesService(AppDbContext context) : IProfilesService
         return await ToResponseAsync(profile, cancellationToken);
     }
 
+    public async Task<ProfileResponseDto?> GetProfileOrNullAsync(
+        int userId,
+        CancellationToken cancellationToken)
+    {
+        var profile = await context.Profiles
+            .AsNoTracking()
+            .SingleOrDefaultAsync(item => item.UserId == userId, cancellationToken);
+
+        return profile is null ? null : await ToResponseAsync(profile, cancellationToken);
+    }
+
     public async Task<ProfileResponseDto> UpdateProfileAsync(
         int userId,
         UpdateProfileRequestDto request,

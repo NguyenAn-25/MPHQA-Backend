@@ -22,6 +22,7 @@ public static class SeederExtensions
         services.AddScoped<ISeeder, ProfileDevelopmentSampleDataSeeder>();
         services.AddScoped<ISeeder, NotificationDevelopmentSampleDataSeeder>();
         services.AddScoped<ISeeder, WalletDevelopmentSeeder>();
+        services.AddScoped<ISeeder, WalletTransactionDevelopmentSeeder>();
         services.AddScoped<ISeeder, ConnectionFeeSettingSeeder>();
         services.AddScoped<ISeeder, PostPackageSeeder>();
         services.AddScoped<ISeeder, JobSeeder>();

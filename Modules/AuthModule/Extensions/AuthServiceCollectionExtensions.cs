@@ -22,6 +22,7 @@ public static class AuthServiceCollectionExtensions
         services.AddScoped<AuthTokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUsersService, UserService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
         services.AddScoped<IPermissionsService, PermissionsService>();
         services.AddScoped<IFunctionsService, FunctionsService>();
 
