@@ -9,9 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1/jobs")]
-[Authorize]
 public sealed class JobController(IJobService jobService, IApplicationService applicationService) : ApiControllerBase
 {
     /// <summary>Creates the current employer's rating for a worker on a completed job.</summary>

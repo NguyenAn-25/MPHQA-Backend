@@ -12,10 +12,12 @@ public sealed class PaymentMethodService(AppDbContext context) : IPaymentMethodS
     {
         return await context.PaymentMethods
             .AsNoTracking()
+            .Where(method => method.Code != "MOMO")
             .OrderBy(method => method.Id)
             .Select(method => new PaymentMethodResponseDto(
                 method.Id,
                 method.Name,
+                method.Code,
                 method.Icon))
             .ToListAsync(cancellationToken);
     }

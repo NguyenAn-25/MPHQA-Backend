@@ -271,6 +271,25 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<ReportEntity>()
             .HasIndex(report => new { report.ObjectType, report.ObjectId });
 
+        modelBuilder.Entity<PaymentMethodEntity>()
+            .HasIndex(method => method.Code).IsUnique();
+
+        modelBuilder.Entity<TopUpOrderEntity>()
+            .HasIndex(order => order.OrderCode).IsUnique();
+
+        modelBuilder.Entity<WalletTransactionEntity>()
+            .Property(transaction => transaction.Type)
+            .HasConversion(new WalletTransactionTypeValueConverter())
+            .HasMaxLength(16);
+
+        modelBuilder.Entity<WalletTransactionEntity>()
+            .Property(transaction => transaction.ObjectType)
+            .HasConversion(new WalletObjectTypeValueConverter())
+            .HasMaxLength(16);
+
+        modelBuilder.Entity<WalletTransactionEntity>()
+            .HasIndex(transaction => new { transaction.WalletId, transaction.CreatedAt });
+
         modelBuilder.Entity<NotificationDetailEntity>()
             .HasOne(detail => detail.Notification)
             .WithMany(notification => notification.Details)

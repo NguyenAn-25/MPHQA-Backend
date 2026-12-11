@@ -1,5 +1,7 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Microsoft.AspNetCore.HttpOverrides;
 using DotNetSkeleton.Shared.Configurations;
 using DotNetSkeleton.Shared.Extensions;
 using DotNetSkeleton.Shared.Api;
@@ -14,6 +16,13 @@ using DotNetSkeleton.Modules.ReportModule.Extensions;
 using DotNetSkeleton.Modules.MessagingModule.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownProxies.Add(IPAddress.Loopback);
+    options.KnownProxies.Add(IPAddress.IPv6Loopback);
+});
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -38,6 +47,7 @@ builder.Services.AddExampleModule();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 
 //config swagger

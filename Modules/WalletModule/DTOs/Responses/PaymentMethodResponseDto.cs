@@ -6,4 +6,5 @@ namespace DotNetSkeleton.Modules.WalletModule.DTOs.Responses;
 public sealed record PaymentMethodResponseDto(
     int Id,
     string Name,
+    string Code,
     string? Icon);
