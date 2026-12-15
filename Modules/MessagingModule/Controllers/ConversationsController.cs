@@ -24,6 +24,22 @@ public sealed class ConversationsController(IMessagingService messagingService) 
             request,
             cancellationToken));
 
+    [HttpPost("bulk")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<ConversationResponseDto>>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<ConversationResponseDto>>>> CreateMany(
+        CreateConversationsRequestDto request,
+        CancellationToken cancellationToken) =>
+        CreatedResponse(await messagingService.CreateConversationsAsync(
+            User.GetRequiredUserId(), request, cancellationToken));
+
+    [HttpPost("messages/bulk")]
+    [ProducesResponseType<ApiResponse<IReadOnlyList<BulkCreatedMessageResponseDto>>>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<BulkCreatedMessageResponseDto>>>> SendMessageToMany(
+        SendMessageToManyRequestDto request,
+        CancellationToken cancellationToken) =>
+        CreatedResponse(await messagingService.SendMessageToManyAsync(
+            User.GetRequiredUserId(), request, cancellationToken));
+
     [HttpGet("me")]
     [ProducesResponseType<ApiResponse<PagedConversationsResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PagedConversationsResponseDto>>> ListMine(

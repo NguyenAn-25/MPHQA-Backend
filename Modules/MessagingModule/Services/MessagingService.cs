@@ -9,13 +9,17 @@ using DotNetSkeleton.Shared.Extensions;
 using DotNetSkeleton.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.AspNetCore.SignalR;
 using Npgsql;
+using DotNetSkeleton.Modules.MessagingModule.Hubs;
 
 namespace DotNetSkeleton.Modules.MessagingModule.Services;
 
 public sealed class MessagingService(
     AppDbContext context,
-    IOptions<MessagingOptions> messagingOptions) : IMessagingService
+    IOptions<MessagingOptions> messagingOptions,
+    IHubContext<ConnectionHub> hubContext,
+    ILogger<MessagingService> logger) : IMessagingService
 {
     private readonly MessagingOptions _messagingOptions = messagingOptions.Value;
 
@@ -63,6 +67,99 @@ public sealed class MessagingService(
         }
 
         return new ConversationResponseDto(conversation.Id, conversation.UserAId, conversation.UserBId);
+    }
+
+    public async Task<IReadOnlyList<ConversationResponseDto>> CreateConversationsAsync(
+        int userAId,
+        CreateConversationsRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var userIds = request.UserIds;
+        if (userIds.Contains(userAId))
+            throw new MessageRequestInvalidException("Không thể tạo cuộc trò chuyện với chính mình.");
+        if (!await context.Users.AnyAsync(user => user.Id == userAId, cancellationToken))
+            throw new AuthUserNotFoundException();
+
+        var existingUsers = await context.Users
+            .Where(user => userIds.Contains(user.Id))
+            .Select(user => user.Id)
+            .ToListAsync(cancellationToken);
+        if (existingUsers.Count != userIds.Count)
+            throw new AuthUserNotFoundException();
+
+        var existingConversations = await context.Conversations
+            .Where(conversation => conversation.UserAId == userAId && userIds.Contains(conversation.UserBId) ||
+                                   conversation.UserBId == userAId && userIds.Contains(conversation.UserAId))
+            .ToListAsync(cancellationToken);
+        var conversationsByPartner = existingConversations.ToDictionary(
+            conversation => conversation.UserAId == userAId ? conversation.UserBId : conversation.UserAId);
+        var newConversations = userIds
+            .Where(userId => !conversationsByPartner.ContainsKey(userId))
+            .Select(userId => new ConversationEntity { UserAId = userAId, UserBId = userId })
+            .ToList();
+
+        if (newConversations.Count > 0)
+        {
+            context.Conversations.AddRange(newConversations);
+            await context.SaveChangesAsync(cancellationToken);
+            foreach (var conversation in newConversations)
+                conversationsByPartner[conversation.UserBId] = conversation;
+        }
+
+        return userIds.Select(userId =>
+        {
+            var conversation = conversationsByPartner[userId];
+            return new ConversationResponseDto(conversation.Id, conversation.UserAId, conversation.UserBId);
+        }).ToList();
+    }
+
+    public async Task<IReadOnlyList<BulkCreatedMessageResponseDto>> SendMessageToManyAsync(
+        int senderId,
+        SendMessageToManyRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var conversations = await CreateConversationsAsync(
+            senderId,
+            new CreateConversationsRequestDto { UserIds = request.UserIds },
+            cancellationToken);
+        var content = request.Content.NormalizeOptionalText();
+        var createdAt = DateTimeOffset.UtcNow;
+        var messages = conversations.Select(conversation => new MessageEntity
+        {
+            ConversationId = conversation.Id,
+            SenderId = senderId,
+            Content = content,
+            CreatedAt = createdAt
+        }).ToList();
+        context.Messages.AddRange(messages);
+        await context.SaveChangesAsync(cancellationToken);
+
+        var sends = messages.Select((message, index) =>
+        {
+            var recipientId = request.UserIds[index];
+            var payload = new CreatedMessageResponseDto(
+                message.Id,
+                message.ConversationId,
+                message.SenderId,
+                message.Content,
+                message.ReplyToMessageId,
+                message.CreatedAt);
+
+            return hubContext.Clients.User(recipientId.ToString()).SendAsync(
+                "ReceiveMessage",
+                payload,
+                cancellationToken);
+        }).ToArray();
+        await Task.WhenAll(sends);
+
+        logger.LogInformation(
+            "Sent SignalR event {EventName} to {RecipientCount} recipients for bulk message from user {SenderId}",
+            "ReceiveMessage",
+            messages.Count,
+            senderId);
+
+        return messages.Select((message, index) => new BulkCreatedMessageResponseDto(
+            request.UserIds[index], message.ConversationId, message.Id, message.Content, message.CreatedAt)).ToList();
     }
 
     public async Task<PagedConversationsResponseDto> ListConversationsAsync(
@@ -198,7 +295,7 @@ public sealed class MessagingService(
         CreateMessageRequestDto request,
         CancellationToken cancellationToken)
     {
-        await EnsureConversationParticipantAsync(userId, conversationId, cancellationToken);
+        var recipientId = await GetConversationRecipientIdAsync(userId, conversationId, cancellationToken);
 
         if (request.ReplyToMessageId is { } replyToMessageId &&
             !await context.Messages.AnyAsync(
@@ -219,13 +316,29 @@ public sealed class MessagingService(
         context.Messages.Add(message);
         await context.SaveChangesAsync(cancellationToken);
 
-        return new CreatedMessageResponseDto(
+        var payload = new CreatedMessageResponseDto(
             message.Id,
             message.ConversationId,
             message.SenderId,
             message.Content,
             message.ReplyToMessageId,
             message.CreatedAt);
+        await hubContext.Clients.User(recipientId.ToString()).SendAsync(
+            "ReceiveMessage",
+            payload,
+            cancellationToken);
+        logger.LogInformation(
+            "Sent SignalR event {EventName} to user {RecipientId}. Payload: message {MessageId}, conversation {ConversationId}, sender {SenderId}, content length {ContentLength}, reply to {ReplyToMessageId}, created at {CreatedAtUtc}",
+            "ReceiveMessage",
+            recipientId,
+            payload.Id,
+            payload.ConversationId,
+            payload.SenderId,
+            payload.Content?.Length ?? 0,
+            payload.ReplyToMessageId,
+            payload.CreatedAt);
+
+        return payload;
     }
 
     public async Task<IReadOnlyList<MessageImageResponseDto>> CreateMessageImagesAsync(
@@ -278,12 +391,40 @@ public sealed class MessagingService(
         context.MessageImages.AddRange(images);
         await context.SaveChangesAsync(cancellationToken);
 
-        return images
+        var imageResponses = images
             .Select(image => new MessageImageResponseDto(image.Id, image.MessageId, image.Image))
             .ToArray();
+        var recipientId = message.UserAId == userId ? message.UserBId : message.UserAId;
+        var imagePayload = new
+        {
+            messageId = message.Id,
+            conversationId = message.ConversationId,
+            senderId = userId,
+            images = imageResponses
+        };
+        await hubContext.Clients.User(recipientId.ToString()).SendAsync(
+            "MessageImagesAdded",
+            imagePayload,
+            cancellationToken);
+
+        logger.LogInformation(
+            "Sent SignalR event {EventName} to user {RecipientId} for message {MessageId} in conversation {ConversationId} with {ImageCount} images",
+            "MessageImagesAdded",
+            recipientId,
+            message.Id,
+            message.ConversationId,
+            imageResponses.Length);
+
+        return imageResponses;
     }
 
     private async Task EnsureConversationParticipantAsync(
+        int userId,
+        int conversationId,
+        CancellationToken cancellationToken) =>
+        _ = await GetConversationRecipientIdAsync(userId, conversationId, cancellationToken);
+
+    private async Task<int> GetConversationRecipientIdAsync(
         int userId,
         int conversationId,
         CancellationToken cancellationToken)
@@ -297,5 +438,7 @@ public sealed class MessagingService(
 
         if (conversation.UserAId != userId && conversation.UserBId != userId)
             throw new ConversationForbiddenException();
+
+        return conversation.UserAId == userId ? conversation.UserBId : conversation.UserAId;
     }
 }

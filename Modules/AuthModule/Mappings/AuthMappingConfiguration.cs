@@ -20,6 +20,7 @@ public static class AuthMappingConfiguration
             .Map(destination => destination.IsActive, source => source.IsActive)
             .Map(destination => destination.IsVerified, source => source.IsVerified)
             .Map(destination => destination.VerifiedAt, source => source.VerifiedAt)
+            .Map(destination => destination.IdentityVerifiedAt, source => source.IdentityVerifiedAt)
             .Map(destination => destination.CreatedAt, source => source.CreatedAt)
             .Map(destination => destination.Role, source => source.Role);
 

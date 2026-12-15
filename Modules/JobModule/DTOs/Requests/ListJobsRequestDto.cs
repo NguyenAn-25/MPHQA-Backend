@@ -22,6 +22,10 @@ public sealed record ListJobsRequestDto
     [Range(1, int.MaxValue)]
     public int? CategoryId { get; init; }
 
+    /// <summary>Case-insensitive text matched against the job title.</summary>
+    [MaxLength(200)]
+    public string? Title { get; init; }
+
     /// <summary>Case-insensitive text matched against the job address.</summary>
     [MaxLength(200)]
     public string? Location { get; init; }
