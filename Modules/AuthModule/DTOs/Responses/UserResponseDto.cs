@@ -9,5 +9,6 @@ public sealed record UserResponseDto(
     bool IsActive,
     bool IsVerified,
     DateTimeOffset? VerifiedAt,
+    DateTimeOffset? IdentityVerifiedAt,
     DateTimeOffset CreatedAt,
     UserRole Role);

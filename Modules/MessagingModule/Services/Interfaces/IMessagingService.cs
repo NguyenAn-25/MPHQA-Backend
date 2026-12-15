@@ -10,6 +10,16 @@ public interface IMessagingService
         CreateConversationRequestDto request,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ConversationResponseDto>> CreateConversationsAsync(
+        int userAId,
+        CreateConversationsRequestDto request,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<BulkCreatedMessageResponseDto>> SendMessageToManyAsync(
+        int senderId,
+        SendMessageToManyRequestDto request,
+        CancellationToken cancellationToken);
+
     Task<PagedConversationsResponseDto> ListConversationsAsync(
         int userId,
         ListConversationsRequestDto request,
