@@ -697,7 +697,7 @@ public sealed class JobService(AppDbContext context) : Interfaces.IJobService
     {
         var job = await context.Jobs
             .AsNoTracking()
-            .Where(job => job.Id == id && job.CancelledAt == null && job.Status != JobStatus.Rejected)
+            .Where(job => job.Id == id && job.Status != JobStatus.Rejected)
             .Select(job => new JobDetailResponseDto(
                 job.Id, job.SalaryValue, job.SalaryUnit,
                 job.TotalSalaryPayment, job.TotalPlatformFee, job.TotalExpense,
