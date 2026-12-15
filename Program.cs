@@ -25,6 +25,7 @@ builder.Services.AddNotificationModule();
 builder.Services.AddWalletModule();
 builder.Services.AddReportModule();
 builder.Services.AddMessagingModule();
+builder.Services.AddSignalR();
 builder.Services
     .AddSharedApi()
     .AddSwaggerDocs()
@@ -50,6 +51,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// SignalR cho phần chat realtime
+app.MapHub<DotNetSkeleton.Modules.MessagingModule.Hubs.ConnectionHub>("/hubs/connection");
 
 // Apply pending migrations and run registered seeders in every environment.
 // Fixture seeders enforce their own environment and configuration checks.

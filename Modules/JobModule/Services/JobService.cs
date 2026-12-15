@@ -279,7 +279,7 @@ public sealed class JobService(AppDbContext context) : Interfaces.IJobService
             .AsNoTracking()
             .SingleOrDefaultAsync(candidate => candidate.Id == currentUserId, cancellationToken);
 
-        if (user is null || !user.IsVerified)
+        if (user is null || !user.IsVerified || user.IdentityVerifiedAt is null)
             throw new JobCreationException(
                 StatusCodes.Status403Forbidden,
                 "Tài khoản phải được xác thực trước khi đăng công việc.",
@@ -521,7 +521,7 @@ public sealed class JobService(AppDbContext context) : Interfaces.IJobService
                 candidate => candidate.Id == currentUserId,
                 cancellationToken);
 
-        if (user is null || !user.IsVerified)
+        if (user is null || !user.IsVerified || user.IdentityVerifiedAt is null)
             throw new JobCreationException(
                 StatusCodes.Status403Forbidden,
                 "Tài khoản phải được xác thực trước khi đăng công việc.",
@@ -758,6 +758,9 @@ public sealed class JobService(AppDbContext context) : Interfaces.IJobService
 
         if (request.CategoryId is { } categoryId)
             query = query.Where(job => job.JobCategoryId == categoryId);
+
+        if (!string.IsNullOrWhiteSpace(request.Title))
+            query = query.Where(job => EF.Functions.ILike(job.Title, $"%{request.Title.Trim()}%"));
 
         if (!string.IsNullOrWhiteSpace(request.Location))
             query = query.Where(job => EF.Functions.ILike(job.Address, $"%{request.Location.Trim()}%"));
