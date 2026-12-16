@@ -5,6 +5,9 @@ using DotNetSkeleton.Modules.JobModule.Exceptions;
 using DotNetSkeleton.Modules.JobModule.Enums;
 using DotNetSkeleton.Modules.WalletModule.Entities;
 using DotNetSkeleton.Modules.WalletModule.Enums;
+using DotNetSkeleton.Modules.NotificationModule.Entities;
+using DotNetSkeleton.Modules.NotificationModule.Enums;
+using DotNetSkeleton.Modules.NotificationModule.Services.Interfaces;
 using DotNetSkeleton.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
@@ -15,7 +18,8 @@ namespace DotNetSkeleton.Modules.JobModule.Services;
 
 public sealed class ApplicationService(
     AppDbContext context,
-    IConnectionFeeSettingService connectionFeeSettingService) : IApplicationService
+    IConnectionFeeSettingService connectionFeeSettingService,
+    INotificationRealtimePublisher realtimePublisher) : IApplicationService
 {
     public async Task<MyApplicationListResponseDto> ListMineAsync(
         ListJobsRequestDto request,
@@ -248,6 +252,20 @@ public sealed class ApplicationService(
                 application.Status = ApplicationStatus.Rejected;
         }
 
+        var notification = new NotificationEntity
+        {
+            Title = "Đơn ứng tuyển của bạn đã được chấp nhận",
+            Content = $"Bạn đã được chấp nhận vào công việc \"{job.Title}\".",
+            SendTo = NotificationSendTo.SpecificUser,
+            CreatedBy = currentUserId,
+            CreatedAt = DateTimeOffset.UtcNow,
+            Details = applications.Select(application => new NotificationDetailEntity
+            {
+                UserId = application.UserId
+            }).ToList()
+        };
+        context.Notifications.Add(notification);
+
         await context.SaveChangesAsync(cancellationToken);
         for (var index = 0; index < payments.Count; index++)
         {
@@ -259,6 +277,7 @@ public sealed class ApplicationService(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await realtimePublisher.PublishAsync(notification, cancellationToken);
 
         return new ApplicationAcceptanceResponseDto(
             jobId,

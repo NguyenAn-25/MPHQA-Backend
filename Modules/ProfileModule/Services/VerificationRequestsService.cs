@@ -1,5 +1,6 @@
 using DotNetSkeleton.Modules.NotificationModule.Entities;
 using DotNetSkeleton.Modules.NotificationModule.Enums;
+using DotNetSkeleton.Modules.NotificationModule.Services.Interfaces;
 using DotNetSkeleton.Modules.AuthModule.Exceptions;
 using DotNetSkeleton.Modules.ProfileModule.Entities;
 using DotNetSkeleton.Modules.ProfileModule.DTOs.Requests;
@@ -16,7 +17,7 @@ using Npgsql;
 
 namespace DotNetSkeleton.Modules.ProfileModule.Services;
 
-public sealed class VerificationRequestsService(AppDbContext context) : IVerificationRequestsService
+public sealed class VerificationRequestsService(AppDbContext context, INotificationRealtimePublisher realtimePublisher) : IVerificationRequestsService
 {
     public async Task<PagedVerificationRequestsResponseDto> ListAsync(
         ListVerificationRequestsRequestDto request,
@@ -272,7 +273,7 @@ public sealed class VerificationRequestsService(AppDbContext context) : IVerific
             identity.CardBackImage = existing.CardBackImage;
         }
 
-        context.Notifications.Add(new NotificationEntity
+        var notification = new NotificationEntity
         {
             Title = isAccepted ? "Yêu cầu xác thực đã được chấp nhận" : "Yêu cầu xác thực đã bị từ chối",
             Content = isAccepted
@@ -285,10 +286,12 @@ public sealed class VerificationRequestsService(AppDbContext context) : IVerific
             {
                 new NotificationDetailEntity { UserId = sender.Id }
             }
-        });
+        };
+        context.Notifications.Add(notification);
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await realtimePublisher.PublishAsync(notification, cancellationToken);
 
         return await GetByIdAsync(id, cancellationToken);
     }

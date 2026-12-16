@@ -7,13 +7,14 @@ using DotNetSkeleton.Modules.JobModule.Exceptions;
 using DotNetSkeleton.Modules.JobModule.Services.Interfaces;
 using DotNetSkeleton.Modules.NotificationModule.Entities;
 using DotNetSkeleton.Modules.NotificationModule.Enums;
+using DotNetSkeleton.Modules.NotificationModule.Services.Interfaces;
 using DotNetSkeleton.Shared.Extensions;
 using DotNetSkeleton.Shared.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DotNetSkeleton.Modules.JobModule.Services;
 
-public sealed class AdminJobsService(AppDbContext context) : IAdminJobsService
+public sealed class AdminJobsService(AppDbContext context, INotificationRealtimePublisher realtimePublisher) : IAdminJobsService
 {
     public async Task<AdminPagedJobsResponseDto> ListAsync(
         AdminListJobsRequestDto request,
@@ -239,7 +240,7 @@ public sealed class AdminJobsService(AppDbContext context) : IAdminJobsService
             throw new JobModerationConflictException();
 
         var message = BuildNotification(newStatus, rejectionReason, cancelReason);
-        context.Notifications.Add(new NotificationEntity
+        var notification = new NotificationEntity
         {
             Title = message.Title,
             Content = message.Content,
@@ -247,9 +248,11 @@ public sealed class AdminJobsService(AppDbContext context) : IAdminJobsService
             CreatedAt = now,
             CreatedBy = adminId,
             Details = { new NotificationDetailEntity { UserId = job.CreatedBy } }
-        });
+        };
+        context.Notifications.Add(notification);
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await realtimePublisher.PublishAsync(notification, cancellationToken);
 
         return ToStatusResponse(id, newStatus, acceptedAt, rejectedAt, cancelledAt, rejectionReason, cancelReason);
     }
