@@ -17,6 +17,14 @@ public sealed class WalletEntity
     [Column("balance")]
     public int Balance { get; set; }
 
+    [Required]
+    [Column("created_at")]
+    public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+    [Required]
+    [Column("updated_at")]
+    public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
     public ICollection<WalletTransactionEntity> Transactions { get; set; } = new List<WalletTransactionEntity>();
     public ICollection<TopUpOrderEntity> TopUpOrders { get; set; } = new List<TopUpOrderEntity>();
 }

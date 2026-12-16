@@ -9,9 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize(Roles = "ADMIN")]
 [Route("api/v1/admin/connection-fee-settings")]
-[Authorize(Roles = "ADMIN")]
 public sealed class AdminConnectionFeeSettingController(
     IConnectionFeeSettingService connectionFeeSettingService) : ApiControllerBase
 {

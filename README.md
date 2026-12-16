@@ -496,3 +496,21 @@ Chạy bản publish:
 ```bash
 dotnet ./publish/DotNetSkeleton.dll
 ```
+
+## Wallet top-ups (VNPay and ZaloPay)
+
+The wallet API exposes `GET /api/v1/wallet/me`, `GET /api/v1/wallet/me/transactions?page=1&pageSize=10&type=TOPUP`, `POST /api/v1/topup-orders`, and `GET /api/v1/topup-orders/{idOrCode}`. Authenticated users can see only their own orders; admins can inspect any order. `GET /api/v1/payment-methods` supplies the `paymentMethodId` for `ZALOPAY` or `VNPAY`.
+
+Configure payment credentials through environment variables or user secrets. Do not commit merchant secrets:
+
+| Setting | Purpose |
+| --- | --- |
+| Coin price | Server validates a fixed price of `10,000 VND` per coin; submitted `moneyAmount` must equal `coinAmount × 10,000` and be whole VND. |
+| `Payments__PublicBaseUrl` | Public HTTPS backend origin reachable by gateway IPNs, for example `https://api.example.vn`. |
+| `Payments__FrontendReturnUrl` | Frontend page for the browser redirect after payment; this page should poll the order detail API. |
+| `Payments__VnPay__TmnCode`, `Payments__VnPay__HashSecret` | VNPay merchant credentials. |
+| `Payments__ZaloPay__AppId`, `Payments__ZaloPay__Key1`, `Payments__ZaloPay__Key2` | ZaloPay sandbox or production merchant credentials. |
+| `Payments__ZaloPay__CallbackUrl`, `Payments__ZaloPay__RedirectUrl` | ZaloPay callback and browser return paths. The service combines these paths with `Payments__PublicBaseUrl`. |
+| `Payments__VnPay__PaymentUrl`, `Payments__ZaloPay__CreateOrderUrl`, `Payments__ZaloPay__QueryOrderUrl` | Optional gateway endpoint overrides; development defaults target sandbox. |
+
+Register `https://<backend>/api/v1/payments/vnpay/ipn` as the VNPay IPN URL in the merchant portal. ZaloPay receives `https://<backend>/api/v1/payments/zalopay/callback` in each create request; browser returns use `/api/v1/payments/vnpay/return` and `/api/v1/payments/zalopay/return`. ZaloPay creates a hosted web checkout order and returns its `order_url`; the frontend should open this as the response's `paymentUrl`. Creating a top-up order also creates a `TOPUP` wallet transaction with status `PENDING` and the current wallet balance. A signed successful callback marks the order and transaction `SUCCESS`, records the gateway payment time, and credits the balance atomically. When the signed browser return arrives before the callback, the backend queries ZaloPay's order status and completes the same settlement if payment is confirmed. Failed order creation marks the linked transaction `FAILED`; duplicate notifications cannot credit the same order again.

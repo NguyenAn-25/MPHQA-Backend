@@ -9,11 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.NotificationModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1/notifications")]
 public sealed class NotificationsController(INotificationsService notificationsService) : ApiControllerBase
 {
-    [Authorize]
     [HttpGet("me")]
     [ProducesResponseType<ApiResponse<IReadOnlyList<MyNotificationResponseDto>>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<MyNotificationResponseDto>>>> ListMine(
@@ -21,7 +20,6 @@ public sealed class NotificationsController(INotificationsService notificationsS
         OkResponse(await notificationsService.ListForUserAsync(
             User.GetRequiredUserId(), cancellationToken));
 
-    [Authorize]
     [HttpPatch("{id:int}/read")]
     [ProducesResponseType<ApiResponse<MyNotificationResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<MyNotificationResponseDto>>> MarkAsRead(

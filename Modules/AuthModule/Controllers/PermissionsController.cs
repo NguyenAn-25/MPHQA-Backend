@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.AuthModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize(Roles = "ADMIN")]
 [Route("api/v1/permissions")]
 public sealed class PermissionsController(IPermissionsService permissionsService) : ApiControllerBase
 {
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:read")]
+    [Authorize(Policy = "permission:permissions:read")]
     [HttpGet]
     [ProducesResponseType<ApiResponse<PagedPermissionsResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PagedPermissionsResponseDto>>> List(
@@ -20,7 +20,7 @@ public sealed class PermissionsController(IPermissionsService permissionsService
         CancellationToken cancellationToken) =>
         OkResponse(await permissionsService.ListAsync(request, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:read")]
+    [Authorize(Policy = "permission:permissions:read")]
     [HttpGet("{id:int}")]
     [ProducesResponseType<ApiResponse<PermissionDetailResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PermissionDetailResponseDto>>> GetById(
@@ -28,7 +28,7 @@ public sealed class PermissionsController(IPermissionsService permissionsService
         CancellationToken cancellationToken) =>
         OkResponse(await permissionsService.GetByIdAsync(id, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:create")]
+    [Authorize(Policy = "permission:permissions:create")]
     [HttpPost]
     [ProducesResponseType<ApiResponse<PermissionDetailResponseDto>>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ApiResponse<PermissionDetailResponseDto>>> Create(
@@ -39,7 +39,7 @@ public sealed class PermissionsController(IPermissionsService permissionsService
         return CreatedAtActionResponse(nameof(GetById), new { id = profile.Id }, profile);
     }
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:update")]
+    [Authorize(Policy = "permission:permissions:update")]
     [HttpPut("{id:int}")]
     [ProducesResponseType<ApiResponse<PermissionDetailResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PermissionDetailResponseDto>>> Update(
@@ -48,7 +48,7 @@ public sealed class PermissionsController(IPermissionsService permissionsService
         CancellationToken cancellationToken) =>
         OkResponse(await permissionsService.UpdateAsync(id, request, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:update")]
+    [Authorize(Policy = "permission:permissions:update")]
     [HttpPatch("{id:int}/status")]
     [ProducesResponseType<ApiResponse<PermissionDetailResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PermissionDetailResponseDto>>> UpdateStatus(
@@ -57,7 +57,7 @@ public sealed class PermissionsController(IPermissionsService permissionsService
         CancellationToken cancellationToken) =>
         OkResponse(await permissionsService.UpdateStatusAsync(id, request, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:permissions:delete")]
+    [Authorize(Policy = "permission:permissions:delete")]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)

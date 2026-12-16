@@ -273,7 +273,7 @@ public sealed class ApplicationService(
         CancellationToken cancellationToken)
     {
         var isOwner = await context.Jobs
-            .AnyAsync(job => job.Id == jobId && job.CreatedBy == currentUserId && job.CancelledAt == null,
+            .AnyAsync(job => job.Id == jobId && job.CreatedBy == currentUserId,
                 cancellationToken);
 
         if (!isOwner)

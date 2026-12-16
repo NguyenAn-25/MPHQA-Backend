@@ -1248,6 +1248,11 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("code");
+
                     b.Property<string>("Icon")
                         .HasColumnType("text")
                         .HasColumnName("icon");
@@ -1258,6 +1263,9 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                         .HasColumnName("name");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.ToTable("payment_methods");
                 });
@@ -1311,6 +1319,9 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrderCode")
+                        .IsUnique();
+
                     b.HasIndex("PaymentMethodId");
 
                     b.HasIndex("WalletId");
@@ -1327,6 +1338,14 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
                     b.Property<int>("Balance")
                         .HasColumnType("integer")
                         .HasColumnName("balance");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
 
                     b.HasKey("UserId");
 
@@ -1375,7 +1394,7 @@ namespace DotNetSkeleton.Shared.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("WalletId");
+                    b.HasIndex("WalletId", "CreatedAt");
 
                     b.ToTable("wallet_transactions");
                 });

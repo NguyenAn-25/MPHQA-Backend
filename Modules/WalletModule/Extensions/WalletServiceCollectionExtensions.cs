@@ -1,4 +1,5 @@
 using DotNetSkeleton.Modules.WalletModule.Converters;
+using DotNetSkeleton.Modules.WalletModule.Configuration;
 using DotNetSkeleton.Modules.WalletModule.Services;
 using DotNetSkeleton.Modules.WalletModule.Services.Interfaces;
 
@@ -21,6 +22,13 @@ public static class WalletServiceCollectionExtensions
 
         services.AddScoped<IPaymentMethodService, PaymentMethodService>();
         services.AddScoped<IAdminWalletTransactionsService, AdminWalletTransactionsService>();
+        services.AddScoped<IWalletService, WalletService>();
+        services.AddScoped<ITopUpOrderService, TopUpOrderService>();
+        services.AddScoped<TopUpSettlementService>();
+        services.AddOptions<PaymentCallbackConfiguration>()
+            .BindConfiguration(PaymentCallbackConfiguration.SectionName);
+        services.AddVnPayService();
+        services.AddZaloPayService();
 
         return services;
     }
