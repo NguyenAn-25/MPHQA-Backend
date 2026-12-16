@@ -78,7 +78,16 @@ public sealed class ZaloPayService(
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadFromJsonAsync<ZaloPayCreateOrderResponseDto>(cancellationToken: ct);
         if (result is null || result.ReturnCode != 1 || string.IsNullOrWhiteSpace(result.OrderUrl))
+        {
+            logger.LogWarning(
+                "ZaloPay rejected create-order request for {OrderCode}; return code {ReturnCode}, sub return code {SubReturnCode}, return message {ReturnMessage}, sub return message {SubReturnMessage}.",
+                order.OrderCode,
+                result?.ReturnCode,
+                result?.SubReturnCode,
+                result?.ReturnMessage,
+                result?.SubReturnMessage);
             throw new InvalidOperationException(result?.ReturnMessage ?? "ZaloPay rejected payment creation.");
+        }
 
         return (result.OrderUrl, result.QrCode);
     }
