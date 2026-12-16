@@ -43,8 +43,11 @@ public sealed class ZaloPayService(
         var vietnamTime = TimeZoneInfo.ConvertTime(
             DateTimeOffset.UtcNow,
             TimeZoneInfo.FindSystemTimeZoneById("Asia/Ho_Chi_Minh"));
-        var appTransId = $"{vietnamTime.ToString("yyMMdd", CultureInfo.InvariantCulture)}_{order.Id.ToString(CultureInfo.InvariantCulture)}";
         var appTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        // ZaloPay remembers app_trans_id values across deployments. Include a per-attempt
+        // suffix so a reset/reused database identity (or a retried order) cannot collide.
+        var uniqueAttempt = $"{appTime.ToString(CultureInfo.InvariantCulture)}{Guid.NewGuid().ToString("N")[..6]}";
+        var appTransId = $"{vietnamTime.ToString("yyMMdd", CultureInfo.InvariantCulture)}_{order.Id.ToString("D10", CultureInfo.InvariantCulture)}{uniqueAttempt}";
         var amount = checked((long)order.MoneyAmount);
         var publicBaseUrl = callbacks.PublicBaseUrl.TrimEnd('/');
         var callbackUrl = publicBaseUrl + configuration.CallbackUrl;
@@ -246,7 +249,11 @@ public sealed class ZaloPayService(
             || appTransId[6] != '_' || !appTransId.AsSpan(0, 6).ToString().All(char.IsAsciiDigit))
             return null;
 
-        return int.TryParse(appTransId.AsSpan(7), NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+        var suffix = appTransId.AsSpan(7);
+        // New IDs start with a zero-padded 10-digit top-up ID, followed by a unique
+        // attempt suffix. Keep accepting legacy IDs, whose suffix was just the DB ID.
+        var idPart = suffix.Length > 10 ? suffix[..10] : suffix;
+        return int.TryParse(idPart, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
             && id > 0 ? id : null;
     }
 
