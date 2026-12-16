@@ -77,8 +77,13 @@ public sealed class TopUpOrderService(
             var (url, qr) = await gateway.CreatePaymentAsync(order, ipAddress, ct);
             return new(order.Id, order.OrderCode, order.CoinAmount, order.MoneyAmount, order.Status, url, qr, order.CreatedAt);
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception ex) when (!ct.IsCancellationRequested)
         {
+            logger.LogError(
+                ex,
+                "Payment gateway {PaymentGatewayCode} failed to create payment for top-up order {OrderCode}.",
+                gateway.Code,
+                order.OrderCode);
             await context.TopUpOrders
                 .Where(existing => existing.Id == order.Id && existing.Status == "PENDING")
                 .ExecuteUpdateAsync(update => update.SetProperty(existing => existing.Status, "FAILED"), ct);
