@@ -9,9 +9,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1")]
-[Authorize]
 public sealed class ApplicationController(IApplicationService applicationService) : ApiControllerBase
 {
     /// <summary>Returns applications submitted by the current user with their jobs.</summary>

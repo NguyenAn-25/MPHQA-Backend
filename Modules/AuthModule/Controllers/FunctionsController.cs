@@ -7,11 +7,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.AuthModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize(Roles = "ADMIN")]
 [Route("api/v1/functions")]
 public sealed class FunctionsController(IFunctionsService functionsService) : ApiControllerBase
 {
-    [Authorize(Roles = "ADMIN")]
     [HttpGet]
     [ProducesResponseType<ApiResponse<IReadOnlyList<FunctionSummaryResponseDto>>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<IReadOnlyList<FunctionSummaryResponseDto>>>> List(

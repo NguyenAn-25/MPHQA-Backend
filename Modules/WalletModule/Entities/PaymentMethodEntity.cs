@@ -18,5 +18,9 @@ public sealed class PaymentMethodEntity
     [Column("name")]
     public string Name { get; set; } = string.Empty;
 
+    [Required]
+    [Column("code")]
+    public string Code { get; set; } = string.Empty;
+
     public ICollection<TopUpOrderEntity> TopUpOrders { get; set; } = new List<TopUpOrderEntity>();
 }

@@ -9,11 +9,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize(Roles = "ADMIN")]
 [Route("api/v1/admin/jobs")]
 public sealed class AdminJobsController(IAdminJobsService adminJobsService) : ApiControllerBase
 {
-    [Authorize(Roles = "ADMIN", Policy = "permission:jobs:read")]
+    [Authorize(Policy = "permission:jobs:read")]
     [HttpGet]
     [ProducesResponseType<ApiResponse<AdminPagedJobsResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<AdminPagedJobsResponseDto>>> List(
@@ -21,7 +21,7 @@ public sealed class AdminJobsController(IAdminJobsService adminJobsService) : Ap
         CancellationToken cancellationToken) =>
         OkResponse(await adminJobsService.ListAsync(request, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:jobs:read")]
+    [Authorize(Policy = "permission:jobs:read")]
     [HttpGet("{id:int}")]
     [ProducesResponseType<ApiResponse<AdminJobDetailResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<AdminJobDetailResponseDto>>> GetById(
@@ -29,7 +29,7 @@ public sealed class AdminJobsController(IAdminJobsService adminJobsService) : Ap
         CancellationToken cancellationToken) =>
         OkResponse(await adminJobsService.GetByIdAsync(id, cancellationToken));
 
-    [Authorize(Roles = "ADMIN", Policy = "permission:jobs:update")]
+    [Authorize(Policy = "permission:jobs:update")]
     [HttpPatch("{id:int}/status")]
     [ProducesResponseType<ApiResponse<AdminJobModerationStatusResponseDto>>(StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<AdminJobModerationStatusResponseDto>>> UpdateStatus(

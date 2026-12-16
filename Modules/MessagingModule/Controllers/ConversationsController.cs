@@ -9,8 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.MessagingModule.Controllers;
 
-[ApiController]
-[Authorize(Roles = "USER")]
+[ApiController, Authorize(Roles = "USER")]
 [Route("api/v1/conversations")]
 public sealed class ConversationsController(IMessagingService messagingService) : ApiControllerBase
 {

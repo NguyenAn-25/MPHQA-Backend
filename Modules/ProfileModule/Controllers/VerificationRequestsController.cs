@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.ProfileModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1/verification-requests")]
 public sealed class VerificationRequestsController(IVerificationRequestsService verificationRequestsService)
     : ApiControllerBase

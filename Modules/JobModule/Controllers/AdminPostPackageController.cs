@@ -8,9 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize(Roles = "ADMIN")]
 [Route("api/v1/admin/post-packages")]
-[Authorize(Roles = "ADMIN")]
 public sealed class AdminPostPackageController(IPostPackageService postPackageService) : ApiControllerBase
 {
     /// <summary>

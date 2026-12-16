@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.ReportModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1/reports")]
 public sealed class ReportsController(IReportsService reportsService) : ApiControllerBase
 {

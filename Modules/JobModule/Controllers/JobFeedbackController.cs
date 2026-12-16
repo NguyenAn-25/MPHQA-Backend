@@ -8,9 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DotNetSkeleton.Modules.JobModule.Controllers;
 
-[ApiController]
+[ApiController, Authorize]
 [Route("api/v1/feedbacks")]
-[Authorize]
 public sealed class JobFeedbackController(IJobService jobService) : ApiControllerBase
 {
     /// <summary>Lists feedback received and submitted by the current user, with average ratings.</summary>
