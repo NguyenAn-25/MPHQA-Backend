@@ -8,6 +8,7 @@ public static class NotificationServiceCollectionExtensions
     public static IServiceCollection AddNotificationModule(this IServiceCollection services)
     {
         services.AddScoped<INotificationsService, NotificationsService>();
+        services.AddScoped<INotificationRealtimePublisher, NotificationRealtimePublisher>();
         return services;
     }
 }

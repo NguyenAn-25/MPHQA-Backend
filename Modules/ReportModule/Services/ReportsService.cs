@@ -5,6 +5,7 @@ using DotNetSkeleton.Modules.JobModule.Entities;
 using DotNetSkeleton.Modules.JobModule.Exceptions;
 using DotNetSkeleton.Modules.NotificationModule.Entities;
 using DotNetSkeleton.Modules.NotificationModule.Enums;
+using DotNetSkeleton.Modules.NotificationModule.Services.Interfaces;
 using DotNetSkeleton.Modules.ProfileModule.Entities;
 using DotNetSkeleton.Modules.ReportModule.DTOs.Requests;
 using DotNetSkeleton.Modules.ReportModule.DTOs.Responses;
@@ -18,7 +19,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DotNetSkeleton.Modules.ReportModule.Services;
 
-public sealed class ReportsService(AppDbContext context) : IReportsService
+public sealed class ReportsService(AppDbContext context, INotificationRealtimePublisher realtimePublisher) : IReportsService
 {
     public async Task<CreateReportResponseDto> CreateAsync(
         int senderId,
@@ -258,7 +259,7 @@ public sealed class ReportsService(AppDbContext context) : IReportsService
             throw new ReportAlreadyProcessedException();
 
         var isResolved = newStatus == ReportStatus.Resolved;
-        context.Notifications.Add(new NotificationEntity
+        var notification = new NotificationEntity
         {
             Title = isResolved ? "Báo cáo đã được xử lý" : "Báo cáo đã bị từ chối",
             Content = note is null
@@ -275,10 +276,12 @@ public sealed class ReportsService(AppDbContext context) : IReportsService
             {
                 new NotificationDetailEntity { UserId = existing.SenderId }
             }
-        });
+        };
+        context.Notifications.Add(notification);
 
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await realtimePublisher.PublishAsync(notification, cancellationToken);
 
         return new ReportProcessResponseDto(id, newStatus, now, note);
     }
