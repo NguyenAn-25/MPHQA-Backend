@@ -56,6 +56,22 @@ Response danh sÃ¡ch:
 }
 ```
 
+## Thông báo realtime
+
+Client kết nối SignalR đã xác thực tại `/hubs/connection` sẽ nhận event `ReceiveNotification` nếu user đó đang có kết nối hoạt động. Payload có cùng cấu trúc với item từ `GET /api/v1/notifications/me`:
+
+```json
+{
+  "id": 42,
+  "title": "Thông báo",
+  "content": "Nội dung thông báo",
+  "createdAt": "2026-12-17T10:00:00Z",
+  "readAt": null
+}
+```
+
+Event được phát sau khi thông báo và recipient detail đã được lưu thành công. User offline không nhận event, nhưng vẫn lấy được thông báo qua API khi kết nối lại.
+
 ## Táº¡o vÃ  gá»­i thÃ´ng bÃ¡o
 
 `sendTo` lÃ  enum. JSON body vÃ  query nháº­n mÃ£ tiáº¿ng Anh hoáº·c nhÃ£n tiáº¿ng Viá»‡t; response tráº£ nhÃ£n tiáº¿ng Viá»‡t:

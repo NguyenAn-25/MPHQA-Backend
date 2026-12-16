@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DotNetSkeleton.Modules.NotificationModule.Services;
 
-public sealed class NotificationsService(AppDbContext context) : INotificationsService
+public sealed class NotificationsService(AppDbContext context, INotificationRealtimePublisher realtimePublisher) : INotificationsService
 {
     public async Task<IReadOnlyList<MyNotificationResponseDto>> ListForUserAsync(
         int userId,
@@ -226,6 +226,7 @@ public sealed class NotificationsService(AppDbContext context) : INotificationsS
 
         context.Notifications.Add(notification);
         await context.SaveChangesAsync(cancellationToken);
+        await realtimePublisher.PublishAsync(notification, cancellationToken);
         return await GetByIdAsync(
             notification.Id,
             new ListNotificationRecipientsRequestDto(),
