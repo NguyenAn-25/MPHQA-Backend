@@ -128,7 +128,7 @@ OTP cũ còn hiệu lực cùng purpose bị hết hạn khi tạo OTP mới. H�
 
 ## OTP đăng ký và password ban đầu
 
-OTP được lưu dưới dạng hash và gắn với `publicId` duy nhất. Mã hết hạn theo `Jwt:OtpMinutes`, chỉ xác minh một lần và bị khóa sau 5 lần nhập sai. Đăng ký và đặt lại mật khẩu đều phải gọi `/otp/verify/{publicId}` trước bước hoàn tất tương ứng. Ứng dụng không gửi SMS; Development dùng mã `012345`, môi trường khác sinh mã ngẫu nhiên 6 chữ số, và mọi mã được ghi vào application log để thử nghiệm. Hệ thống chỉ phát lại OTP cùng purpose sau mỗi 30 giây; phản hồi gửi lại không tiết lộ challenge có tồn tại hay không.
+OTP được lưu dưới dạng hash và gắn với `publicId` duy nhất. Mã hết hạn theo `Jwt:OtpMinutes`, chỉ xác minh một lần và bị khóa sau 5 lần nhập sai. Đăng ký và đặt lại mật khẩu đều phải gọi `/otp/verify/{publicId}` trước bước hoàn tất tương ứng. Ứng dụng không gửi SMS; mọi môi trường đều dùng mã mock `012345`, và mã được ghi vào application log để thử nghiệm. Hệ thống chỉ phát lại OTP cùng purpose sau mỗi 30 giây; phản hồi gửi lại không tiết lộ challenge có tồn tại hay không.
 
 Người dùng tự chọn password mạnh trong request hoàn tất đăng ký hoặc đặt lại mật khẩu. Backend không gán mật khẩu chung sau khi xác minh; `123456` chỉ được dùng cho dữ liệu seed Development.
 
