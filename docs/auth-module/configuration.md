@@ -25,7 +25,7 @@ Production đặt key trong secret manager/environment; không commit key hoặc
 
 ## Gửi OTP
 
-Ứng dụng hiện không tích hợp nhà cung cấp SMS. `LoggingOtpSmsSender` ghi OTP vào application log ở mọi môi trường để luồng đăng ký và đặt lại mật khẩu có thể thử mà không cần cấu hình dịch vụ ngoài. Development dùng OTP `012345`; môi trường khác sinh mã ngẫu nhiên 6 chữ số.
+Ứng dụng hiện không tích hợp nhà cung cấp SMS. `LoggingOtpSmsSender` ghi OTP vào application log ở mọi môi trường để luồng đăng ký và đặt lại mật khẩu có thể thử mà không cần cấu hình dịch vụ ngoài. Mọi môi trường đều dùng OTP mock `012345`.
 
 Không dùng sender ghi log cho người dùng thật vì mã OTP sẽ xuất hiện trong log. Trước khi triển khai công khai, cần tích hợp một nhà cung cấp gửi OTP phù hợp.
 
@@ -73,6 +73,6 @@ Các route Auth hiện áp dụng sliding window theo IP, tối đa 10 request t
 - Access token mặc định sống 15 phút.
 - Refresh token chỉ được lưu dạng SHA-256 hash; thời hạn session mặc định 30 ngày.
 - OTP mặc định có hiệu lực 5 phút và được lưu dạng PasswordHasher hash.
-- Trong Development, OTP là `012345`; ngoài Development, OTP là chuỗi số ngẫu nhiên 6 chữ số. OTP được lưu dạng hash và có purpose riêng. Mỗi OTP có tối đa 5 lần nhập sai; yêu cầu gửi lại cùng purpose cách nhau ít nhất 30 giây.
+- Mọi môi trường đều dùng OTP mock `012345`. OTP được lưu dạng hash và có purpose riêng. Mỗi OTP có tối đa 5 lần nhập sai; yêu cầu gửi lại cùng purpose cách nhau ít nhất 30 giây.
 
 Chi tiết luồng nằm trong [Luồng xác thực](authentication.md); route và quyền quản trị nằm trong [User và permission](users-and-permissions.md).

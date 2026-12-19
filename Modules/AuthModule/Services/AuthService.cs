@@ -9,7 +9,6 @@ using DotNetSkeleton.Modules.AuthModule.Enums;
 using DotNetSkeleton.Modules.AuthModule.Exceptions;
 using DotNetSkeleton.Modules.AuthModule.Mappings;
 using DotNetSkeleton.Modules.AuthModule.Services.Interfaces;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -27,22 +26,19 @@ public sealed class AuthService : IAuthService
     private readonly AuthTokenService _tokenService;
     private readonly IOtpSmsSender _otpSmsSender;
     private readonly JwtOptions _options;
-    private readonly IWebHostEnvironment _environment;
 
     public AuthService(
         AppDbContext context,
         IPasswordHasher<UserEntity> passwordHasher,
         AuthTokenService tokenService,
         IOtpSmsSender otpSmsSender,
-        IOptions<JwtOptions> options,
-        IWebHostEnvironment environment)
+        IOptions<JwtOptions> options)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
         _otpSmsSender = otpSmsSender;
         _options = options.Value;
-        _environment = environment;
     }
 
     public async Task<AuthOtpChallengeResponseDto> RegisterAsync(
@@ -398,9 +394,7 @@ public sealed class AuthService : IAuthService
             return ToChallengeResponse(latestOtp);
         }
 
-        var code = _environment.IsDevelopment()
-            ? OtpConstants.DevelopmentOtpCode
-            : RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        var code = OtpConstants.MockOtpCode;
         var canReuseLatestOtp = latestOtp is not null &&
             !(latestOtp.VerifiedAt is not null && latestOtp.ExpiredAt <= now);
         var otp = canReuseLatestOtp ? latestOtp! : new AuthOtpEntity

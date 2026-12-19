@@ -173,7 +173,7 @@ Trường `name` phải có từ 3 đến 20 ký tự.
 
 Auth dùng số điện thoại theo định dạng E.164 (ví dụ `+84901234567`), password được hash bằng ASP.NET Core `PasswordHasher`, access token là JWT và refresh token ngẫu nhiên được xoay vòng sau mỗi lần refresh. OTP và refresh token chỉ được lưu dưới dạng hash trong PostgreSQL.
 
-OTP được lưu dạng hash và không gửi SMS. Trong Development, OTP dùng mã `012345`; ngoài Development, OTP là chuỗi số ngẫu nhiên 6 chữ số. Ở mọi môi trường, OTP được ghi vào application log để thử nghiệm. Không dùng cách này cho người dùng thật vì log chứa mã xác thực. Mật khẩu đăng ký/đặt lại phải dài 8–128 ký tự, có chữ in hoa, chữ số và ký tự đặc biệt; `123456` chỉ là mật khẩu của dữ liệu seed Development.
+OTP được lưu dạng hash và không gửi SMS. Mọi môi trường đều dùng OTP mock `012345` và ghi mã vào application log để thử nghiệm. Không dùng cách này cho người dùng thật vì mã xác thực cố định xuất hiện trong log. Mật khẩu đăng ký/đặt lại phải dài 8–128 ký tự, có chữ in hoa, chữ số và ký tự đặc biệt; `123456` chỉ là mật khẩu của dữ liệu seed Development.
 
 | Method | Endpoint | Mục đích |
 |---|---|---|
